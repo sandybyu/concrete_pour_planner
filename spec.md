@@ -6,6 +6,11 @@ Ordering concrete for a slab takes several hand calculations. You have to find t
 
 ## Users
 
+- Small contractors and site superintendents who plan slab pours.
+- Construction management students who are learning how to plan a pour.
+- They know how to measure a slab, and they know the price per cubic yard from their supplier.
+- They do not want to do unit conversions and truck scheduling by hand.
+
 ## Inputs
 
 ## Calculations
