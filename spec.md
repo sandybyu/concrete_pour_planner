@@ -43,6 +43,17 @@ If a box is empty or a number is outside its rule, the app shows a message that 
 
 ## Platform and structure
 
+This is a desktop app written in Python with Tkinter. You start it by typing `python app.py` in the terminal. Tkinter comes with Python, so no extra packages are needed.
+
+Files:
+- `app.py`: the window, the input boxes, and the Calculate button
+- `calculations.py`: all the math (volume, trucks, schedule, weather check, cost)
+- `spec.md`: this design document
+- `README.md`: how to install and use the app
+- `AGENTS.md` and `CLAUDE.md`: rules for the AI agent
+- `prompt-logs/`: one prompt log for each team member
+
+
 ## Out of scope
 
 ## Validation plan
