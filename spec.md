@@ -31,6 +31,14 @@ If a box is empty or a number is outside its rule, the app shows a message that 
 
 ## Outputs
 
+- Concrete volume in cubic yards, without waste and with waste (rounded to 2 decimals)
+- Number of trucks, always rounded up, because you cannot order part of a truck
+- Minutes between truck arrivals
+- A schedule table with the truck number, arrival time, and cubic yards on each truck (the last truck may be only partly full)
+- The time the pour should be finished
+- A weather message: cold weather below 40 °F, hot weather above 90 °F, or normal
+- Total concrete cost in dollars (rounded to 2 decimals)
+
 ## Screens
 
 ## Platform and structure
