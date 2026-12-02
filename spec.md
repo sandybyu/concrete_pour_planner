@@ -59,3 +59,14 @@ Files:
 ## Validation plan
 
 ## Team workflow
+
+| Person | Responsible for |
+| --- | --- |
+| Sandy | Repository setup, spec sections (Purpose, Users, Inputs, Outputs, Platform), input screen, README |
+| Luke | Spec sections (Calculations, Validation plan), calculations.py, running the validation tests |
+| Jordan | Spec sections (Screens, Out of scope), results screen and schedule table |
+
+- Everyone pulls before starting work and pushes after each change that passes validation.
+- Each person commits from their own GitHub account.
+- We split the work by file so two people do not edit the same file at the same time.
+- We use our group chat to say when we start and finish a task.
