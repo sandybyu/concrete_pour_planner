@@ -41,6 +41,16 @@ If a box is empty or a number is outside its rule, the app shows a message that 
 
 ## Screens
 
+The app has one clean, professional desktop screen with a simple construction-themed appearance. It uses clear labels, readable text, and separate sections for inputs and results.
+
+The input section lets the contractor enter the slab length in ft, slab width in ft, slab thickness in in, waste allowance in %, truck capacity in yd3, placement rate in yd3/hr, start time in hh:mm AM/PM, air temperature in °F, and concrete price in $/yd3. The user enters all values and selects Calculate to run the pour plan.
+
+The Reset button clears the input fields and results so the user can start a new calculation. If a field is empty or has a value outside the rules in the Inputs table, the app identifies the invalid box in a message and does not calculate or update the results.
+
+When the inputs are valid, the app shows the concrete volume without waste and with waste, number of trucks, minutes between truck arrivals, estimated pour finish time, and total concrete cost in $ in a results section. A truck arrival schedule table lists the truck number, arrival time, and cubic yards on each truck. The schedule marks the last truck as a partial load when needed.
+
+The app also displays a clear weather warning: cold weather below 40 °F, hot weather above 90 °F, or normal. Users can review the schedule and warnings, correct an input, and select Calculate again.
+
 ## Platform and structure
 
 This is a desktop app written in Python with Tkinter. You start it by typing `python app.py` in the terminal. Tkinter comes with Python, so no extra packages are needed.
@@ -55,6 +65,8 @@ Files:
 
 
 ## Out of scope
+
+The app does not handle structural engineering design, live weather tracking, GPS truck tracking, actual concrete ordering, or complex slab shapes. It provides planning calculations and does not replace engineering review or decisions made by qualified professionals.
 
 ## Validation plan
 

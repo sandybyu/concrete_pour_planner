@@ -13,3 +13,32 @@
 
 **Summary of response:** Verified with Jordan that his GitHub username is orozco883, created this individual prompt log, and left Sandy's prompt log unchanged. Prepared guidance to correct the misplaced entry without deleting or rewriting Sandy's original work.
 **Files changed:** prompt-logs/orozco883.md (created)
+
+## 2026-12-02 15:46 (local time)
+**Prompt:**
+> Follow AGENTS.md and log this prompt in orozco883.md. Pull the latest changes from GitHub and read spec.md.
+>
+> Complete only my assigned sections: Screens and Out of scope.
+>
+> For Screens, describe a clean, professional construction-themed interface where contractors enter the slab dimensions, waste percentage, truck capacity, placement rate, start time, air temperature, and concrete price. Include a Calculate button, a Reset button, a results section, a truck arrival schedule table, and weather warnings. Describe how users interact with the app and how invalid inputs are handled.
+>
+> For Out of scope, explain that the app will not handle structural engineering design, live weather tracking, GPS truck tracking, actual concrete ordering, or complex slab shapes.
+>
+> Keep the wording simple and professional. Make sure both sections match the existing spec. Do not change my teammates' sections or write app code yet. Show me the changes before committing.
+
+**Summary of response:** Pulled the latest changes and read spec.md and AGENTS.md. Added Jordan's assigned Screens and Out of scope sections, with no app code or teammate section changes.
+**Files changed:** spec.md (modified); prompt-logs/orozco883.md (modified)
+
+## 2026-12-02 15:57 (local time)
+**Prompt:**
+> Show me the full Screens and Out of scope sections from spec.md so I can review them before committing and pushing. Follow the required prompt logging instructions.
+
+**Summary of response:** Pulled the latest changes, verified the Git identity, read the full Screens and Out of scope sections from spec.md, and displayed them for review. Appended this prompt entry to the Jordan log without committing or pushing.
+**Files changed:** prompt-logs/orozco883.md (modified)
+
+## 2026-12-02 15:59 (local time)
+**Prompt:**
+> Follow AGENTS.md and log this prompt in orozco883.md. Verify that only my assigned spec sections and my individual prompt log were changed. Commit my changes with the message "Complete Screens and Out of scope sections" and push them to the shared GitHub repository. Confirm that the push was successful.
+
+**Summary of response:** Pulled the latest changes, verified the Git identity and reviewed the pending diff to confirm it contains only Jordan's assigned spec sections and his individual prompt log. Committed with the requested message and pushed to the shared GitHub repository.
+**Files changed:** spec.md (modified); prompt-logs/orozco883.md (modified)
