@@ -13,6 +13,20 @@ Ordering concrete for a slab takes several hand calculations. You have to find t
 
 ## Inputs
 
+| Input | Unit | Example | Rule |
+| --- | --- | --- | --- |
+| Slab length | ft | 40 | more than 0 |
+| Slab width | ft | 30 | more than 0 |
+| Slab thickness | in | 4 | more than 0 |
+| Waste allowance | % | 10 | 0 to 25 |
+| Truck capacity | yd3 | 10 | more than 0 |
+| Placement rate | yd3/hr | 30 | more than 0 |
+| Start time | hh:mm AM/PM | 7:00 AM | a valid time |
+| Air temperature | °F | 75 | -20 to 120 |
+| Concrete price | $/yd3 | 165 | more than 0 |
+
+If a box is empty or a number is outside its rule, the app shows a message that says which box is wrong, and it does not calculate.
+
 ## Calculations
 
 ## Outputs
