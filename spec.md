@@ -56,7 +56,7 @@ The app also displays a clear weather warning: cold weather below 40 °F, hot we
 This is a desktop app written in Python with Tkinter. You start it by typing `python app.py` in the terminal. Tkinter comes with Python, so no extra packages are needed.
 
 Files:
-- `app.py`: the window, the input boxes, and the Calculate button
+- `app.py`: the window, the input boxes, and the Calculate and Reset buttons
 - `calculations.py`: all the math (volume, trucks, schedule, weather check, cost)
 - `spec.md`: this design document
 - `README.md`: how to install and use the app
