@@ -76,3 +76,10 @@
 
 **Summary of response:** Compared the screenshot and app.py with spec.md. The labels, units, example values and buttons match the spec. Noted that Reset will also need to clear the results once results_view.py exists, that the window has no construction-themed styling yet, and that app.py is not committed yet. Asked before committing app.py.
 **Files changed:** prompt-logs/sandybyu.md (modified)
+
+## 2026-12-03 16:21 (local time)
+**Prompt:**
+> I wrote app.py myself with help from Claude chat. Review it against spec.md. Don't change it yet, just tell me if anything is wrong or missing for this first step.
+
+**Summary of response:** Reviewed app.py against the Inputs, Input Validation, Screens and Platform sections of spec.md without changing it. Found nothing wrong for the first step. Noted things to plan for: Reset must also clear results, the boxes dictionary uses display labels as keys (agree on keys with Luke's plan_pour), the fixed 400x300 Results frame may cut off the schedule table, there is no construction-themed styling yet, and app.py is still uncommitted.
+**Files changed:** prompt-logs/sandybyu.md (modified)
