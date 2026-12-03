@@ -15,27 +15,49 @@ Ordering concrete for a slab takes several hand calculations. You have to find t
 
 | Input | Unit | Example | Rule |
 | --- | --- | --- | --- |
-| Slab length | ft | 40 | more than 0 |
-| Slab width | ft | 30 | more than 0 |
-| Slab thickness | in | 4 | more than 0 |
+| Slab length | ft | 40 | more than 0, up to 1,000 |
+| Slab width | ft | 30 | more than 0, up to 1,000 |
+| Slab thickness | in | 4 | more than 0, up to 48 |
 | Waste allowance | % | 10 | 0 to 25 |
-| Truck capacity | yd3 | 10 | more than 0 |
-| Placement rate | yd3/hr | 30 | more than 0 |
-| Start time | hh:mm AM/PM | 7:00 AM | a valid time |
+| Truck capacity | yd³ | 10 | more than 0, up to 15 |
+| Placement rate | yd³/hr | 30 | more than 0, up to 200 |
+| Start time | h:mm or hh:mm AM/PM | 7:00 AM | a valid 12-hour time |
 | Air temperature | °F | 75 | -20 to 120 |
-| Concrete price | $/yd3 | 165 | more than 0 |
+| Concrete price | $/yd³ | 165 | more than 0, up to 1,000 |
 
-If a box is empty or a number is outside its rule, the app shows a message that says which box is wrong, and it does not calculate.
+Ranges include their endpoints. For example, a waste allowance of 0% or 25% is valid, and a slab length of exactly 1,000 ft is valid.
+
+Number entry rules:
+- Numbers can have decimals (for example 7.5 or 13.5).
+- Extra spaces before and after an entry are removed before it is checked.
+- The symbols %, $, and commas are not allowed in a box. Type `1000`, not `1,000`; `10`, not `10%`; `165`, not `$165`.
+- Every number must be finite. Entries such as `inf`, `nan`, and `1e999` are invalid.
+
+Start time rules:
+- Enter the time as h:mm or hh:mm followed by AM or PM, for example `7:00 AM` or `07:00 PM`.
+- AM and PM can use any capital letters (`am`, `Am`, `PM`, `pm`), and the space before AM/PM is optional (`7:00am` is valid).
+- The hour must be 1 to 12 and the minutes must be 00 to 59.
+- 24-hour times (for example `19:00` or `0:30`) are invalid, even when AM/PM is added (`0:30 AM` and `13:00 PM` are invalid).
+- 12:00 AM is midnight and 12:00 PM is noon.
+
+When the app opens, the input boxes are already filled with the example values in the table above.
+
+If a box is empty or a number is outside its rule, the app shows a message that says which box is wrong, clears the results, and does not calculate.
 
 ## Calculations
+
+### Number Handling
+
+- All volume, money, and time calculations use Python's `Decimal`, starting from the text the user typed (after extra spaces are removed). Do not convert inputs to `float`.
+- All rounding uses `Decimal.quantize(..., rounding=ROUND_HALF_UP)`. Do not use Python's built-in `round()`, because it rounds a value ending in exactly 5 to the nearest even number.
+- To keep results exact, multiply before dividing. The formulas below are written in the order they should be calculated.
 
 ### Concrete Quantity
 
 - Slab area (ft²) = Slab length (ft) × Slab width (ft).
-- Thickness (ft) = Slab thickness (in) / 12.
-- Concrete volume (yd³) = Slab area (ft²) × Thickness (ft) / 27.
-- Volume with waste (yd³) = Concrete volume (yd³) × (1 + Waste allowance (%) / 100).
-- Use the unrounded waste volume for the concrete order. Round the concrete order up to the nearest 0.5 yd³. If the waste volume is already a multiple of 0.5 yd³, leave it unchanged.
+- Concrete volume (yd³) = Slab length (ft) × Slab width (ft) × Slab thickness (in) / 324. This is the same as Slab area (ft²) × (Slab thickness (in) / 12) / 27, where 324 = 12 in/ft × 27 ft³/yd³.
+- Volume with waste (yd³) = Slab length (ft) × Slab width (ft) × Slab thickness (in) × (100 + Waste allowance (%)) / 32,400. This is the same as Concrete volume (yd³) × (1 + Waste allowance (%) / 100).
+- Use the unrounded volume with waste for the concrete order. Round the concrete order up to the nearest 0.5 yd³. If the volume with waste is already a multiple of 0.5 yd³, leave it unchanged.
 - Display concrete volume, volume with waste, and concrete order quantity rounded to 2 decimal places. Do not use displayed volume values as the input for later calculations.
 - Use standard half-up decimal rounding for displayed values and schedule times. This means a value ending in exactly 5 is rounded upward.
 
@@ -45,23 +67,25 @@ If a box is empty or a number is outside its rule, the app shows a message that 
 - Truck number is a whole number starting at 1.
 - Every truck except the final truck carries the full truck capacity.
 - Final truck quantity (yd³) = Concrete order quantity (yd³) - Truck capacity (yd³) × (Number of truckloads - 1). If this calculation is 0 yd³ for a full truckload order, the final truck carries the truck capacity.
+- A partial load means the final truck carries less than the truck capacity.
 - Display every truck quantity rounded to 2 decimal places.
 
 ### Truck Arrival Schedule
 
-- Arrival interval (minutes) = (Truck capacity (yd³) / Placement rate (yd³/hr)) × 60.
+- Arrival interval (minutes) = Truck capacity (yd³) × 60 / Placement rate (yd³/hr).
 - Round the displayed arrival interval to the nearest whole minute using half-up rounding.
 - The first truck arrives at the entered start time.
-- Truck arrival time = Start time + (Truck number - 1) × Unrounded arrival interval (minutes).
-- Round each displayed arrival time to the nearest whole minute using half-up rounding, then format it in 12-hour hh:mm AM/PM time and continue into the next day when needed.
+- Truck arrival time = Start time + (Truck number - 1) × Truck capacity (yd³) × 60 / Placement rate (yd³/hr). This uses the unrounded arrival interval.
+- Round each displayed arrival time to the nearest whole minute using half-up rounding, then format it in 12-hour h:mm AM/PM time.
+- A time after midnight of the start day shows "(+1 day)" after it, for example 12:10 AM (+1 day). A time two or more days later shows the number of days, for example (+2 days).
 - Each truck is scheduled to arrive when the previous truck is expected to finish unloading.
 
 ### Pour Duration
 
-- Pour duration (minutes) = (Concrete order quantity (yd³) / Placement rate (yd³/hr)) × 60.
+- Pour duration (minutes) = Concrete order quantity (yd³) × 60 / Placement rate (yd³/hr).
 - Completion time = Start time + Unrounded pour duration (minutes).
 - Round the displayed pour duration to the nearest whole minute and the completion time to the nearest whole minute using half-up rounding.
-- Format the completion time in 12-hour hh:mm AM/PM time and continue into the next day when needed.
+- Format the completion time in 12-hour h:mm AM/PM time, with "(+1 day)" when it is after midnight of the start day, the same as the arrival times.
 - These calculations assume continuous concrete placement without delays.
 
 ### Weather Warnings
@@ -79,34 +103,59 @@ If a box is empty or a number is outside its rule, the app shows a message that 
 
 ### Input Validation
 
-- Slab length (ft), slab width (ft), slab thickness (in), truck capacity (yd³), placement rate (yd³/hr), and concrete price ($/yd³) must be greater than 0.
+- Slab length (ft), slab width (ft), slab thickness (in), truck capacity (yd³), placement rate (yd³/hr), and concrete price ($/yd³) must be greater than 0 and no more than their maximums in the Inputs table.
 - Waste percentage must be from 0% to 25%.
 - Air temperature must be from -20°F to 120°F.
-- Start time must be a valid hh:mm AM/PM time.
+- All ranges include their endpoints.
+- Every number must be finite. `inf`, `nan`, and similar entries are invalid. Check that a number is finite before checking its range.
+- Start time must follow the start time rules in the Inputs section.
 - Blank or invalid numerical inputs should produce an error message instead of causing the app to crash.
-- The app must identify the invalid input and must not update or display calculated results.
+- The app must identify the invalid input by name, clear all displayed results, and must not calculate.
+
+### calculations.py Functions
+
+`calculations.py` contains only math and input checking. It does not import Tkinter. All numbers passed between functions are `Decimal`.
+
+| Function | Inputs | Returns |
+| --- | --- | --- |
+| `parse_number(text, field_name, minimum, maximum, allow_minimum)` | Text from one box, the box name, its range, and whether the minimum itself is allowed (False for "more than 0") | The value as a finite `Decimal`. Raises `InputError` naming the box if the text is blank, not a number, not finite, or out of range. |
+| `parse_start_time(text)` | Start time text | Minutes after midnight as an `int` (0 to 1,439). Raises `InputError` if the time is invalid. |
+| `concrete_quantities(length_ft, width_ft, thickness_in, waste_pct)` | Slab size and waste allowance | Dictionary with `area_ft2`, `volume_yd3`, `volume_with_waste_yd3` (all unrounded) and `order_yd3` (rounded up to 0.5 yd³) |
+| `truck_loads(order_yd3, capacity_yd3)` | Concrete order and truck capacity | List of truck quantities in yd³, one per truck |
+| `arrival_schedule(start_minutes, truck_count, capacity_yd3, rate_yd3_hr)` | Start time, number of trucks, truck capacity, placement rate | List of unrounded arrival times, in minutes after midnight of the start day |
+| `pour_duration_minutes(order_yd3, rate_yd3_hr)` | Concrete order and placement rate | Unrounded pour duration in minutes |
+| `weather_message(temperature_f)` | Air temperature | The cold, normal, or hot weather message as text |
+| `total_cost(order_yd3, price_per_yd3)` | Concrete order and price | Total cost rounded to 2 decimal places |
+| `round_half_up(value, places)` | A `Decimal` and the number of decimal places (0 for whole minutes) | The value rounded with `ROUND_HALF_UP` |
+| `format_clock_time(minutes)` | Unrounded minutes after midnight of the start day | Text such as `7:20 AM` or `12:10 AM (+1 day)`, rounded to the nearest whole minute |
+| `plan_pour(inputs)` | Dictionary of the raw text from every box | Dictionary with every value the results screen shows (area, volumes, order, truck count, arrival interval, schedule rows with truck number, arrival time, quantity, and partial-load flag, pour duration, completion time, weather message, cost). Raises `InputError` naming the first invalid box, checked top to bottom. |
+
+`InputError` is an exception class in `calculations.py`. It holds the name of the invalid box and a message for the user.
 
 ## Outputs
 
+- Slab area in square feet
 - Concrete volume in cubic yards, without waste and with waste (rounded to 2 decimals)
+- Concrete order quantity in cubic yards, rounded up to the nearest 0.5 yd³ (shown with 2 decimals)
 - Number of trucks, always rounded up, because you cannot order part of a truck
 - Minutes between truck arrivals
-- A schedule table with the truck number, arrival time, and cubic yards on each truck (the last truck may be only partly full)
+- A schedule table with the truck number, arrival time, and cubic yards on each truck (the last truck may be a partial load)
+- Pour duration in minutes
 - The time the pour should be finished
-- A weather message: cold weather below 40 °F, hot weather above 90 °F, or normal
+- A weather message: cold weather below 40 °F, hot weather at 90 °F or above, or normal
 - Total concrete cost in dollars (rounded to 2 decimals)
 
 ## Screens
 
 The app has one clean, professional desktop screen with a simple construction-themed appearance. It uses clear labels, readable text, and separate sections for inputs and results.
 
-The input section lets the contractor enter the slab length in ft, slab width in ft, slab thickness in in, waste allowance in %, truck capacity in yd3, placement rate in yd3/hr, start time in hh:mm AM/PM, air temperature in °F, and concrete price in $/yd3. The user enters all values and selects Calculate to run the pour plan.
+The input section lets the contractor enter the slab length in ft, slab width in ft, slab thickness in in, waste allowance in %, truck capacity in yd³, placement rate in yd³/hr, start time in h:mm AM/PM, air temperature in °F, and concrete price in $/yd³. When the app opens, the boxes are filled with the example values from the Inputs table. The user enters or changes values and selects Calculate to run the pour plan.
 
-The Reset button clears the input fields and results so the user can start a new calculation. If a field is empty or has a value outside the rules in the Inputs table, the app identifies the invalid box in a message and does not calculate or update the results.
+The Reset button clears all input boxes and all results so the user can start a new calculation. If a field is empty or has a value outside the rules in the Inputs table, the app identifies the invalid box in a message, clears the results, and does not calculate.
 
-When the inputs are valid, the app shows the concrete volume without waste and with waste, number of trucks, minutes between truck arrivals, estimated pour finish time, and total concrete cost in $ in a results section. A truck arrival schedule table lists the truck number, arrival time, and cubic yards on each truck. The schedule marks the last truck as a partial load when needed.
+When the inputs are valid, the app shows the slab area, concrete volume without waste and with waste, concrete order quantity, number of trucks, minutes between truck arrivals, pour duration, estimated pour finish time, and total concrete cost in $ in a results section. A truck arrival schedule table lists the truck number, arrival time, and cubic yards on each truck. The schedule marks the last truck as a partial load when it carries less than the truck capacity.
 
-The app also displays a clear weather warning: cold weather below 40 °F, hot weather above 90 °F, or normal. Users can review the schedule and warnings, correct an input, and select Calculate again.
+The app also displays a clear weather warning: cold weather below 40 °F, hot weather at 90 °F or above, or normal. Users can review the schedule and warnings, correct an input, and select Calculate again.
 
 ## Platform and structure
 
@@ -114,7 +163,9 @@ This is a desktop app written in Python with Tkinter. You start it by typing `py
 
 Files:
 - `app.py`: the window, the input boxes, and the Calculate and Reset buttons
-- `calculations.py`: all the math (volume, trucks, schedule, weather check, cost)
+- `results_view.py`: the results section and the truck schedule table
+- `calculations.py`: all the math (volume, trucks, schedule, weather check, cost) and input checking
+- `test_calculations.py`: automated tests (Python's built-in `unittest`) that run every validation case below against `calculations.py`. Run them with `python -m unittest test_calculations`.
 - `spec.md`: this design document
 - `README.md`: how to install and use the app
 - `AGENTS.md` and `CLAUDE.md`: rules for the AI agent
@@ -124,6 +175,11 @@ Files:
 ## Out of scope
 
 The app does not handle structural engineering design, live weather tracking, GPS truck tracking, actual concrete ordering, or complex slab shapes. It provides planning calculations and does not replace engineering review or decisions made by qualified professionals.
+
+The schedule and cost also leave out:
+- Any delay between trucks (for example, time to swap trucks or wash out).
+- Supplier minimum loads and short-load fees.
+- Taxes and delivery charges.
 
 ## Validation plan
 
@@ -144,20 +200,21 @@ Hand calculations:
 - Area = 40 ft × 60 ft = 2,400 ft²
 - Raw volume = 2,400 ft² × (6 in / 12) / 27 = 44.44 yd³
 - Volume with waste = 44.4444 yd³ × 1.05 = 46.67 yd³
-- Rounded order = 47 yd³
-- Truckloads = 47 yd³ / 10 yd³, rounded up = 5
+- Rounded order = 47.00 yd³
+- Truckloads = 47.00 yd³ / 10 yd³, rounded up = 5
 - Arrival interval = 10 yd³ / 30 yd³/hr × 60 = 20 minutes
-- Pour duration = 47 yd³ / 30 yd³/hr × 60 = 94 minutes
-- Total cost = 47 yd³ × $165/yd³ = $7,755.00
+- Pour duration = 47.00 yd³ / 30 yd³/hr × 60 = 94 minutes
+- Total cost = 47.00 yd³ × $165/yd³ = $7,755.00
 
 Expected results:
 - Slab area: 2,400 ft²
 - Concrete volume: 44.44 yd³
 - Volume with waste: 46.67 yd³
-- Concrete order: 47 yd³
+- Concrete order: 47.00 yd³
 - Truckloads: 5
-- Truck quantities: 10 yd³, 10 yd³, 10 yd³, 10 yd³, and 7 yd³
+- Truck quantities: 10.00 yd³, 10.00 yd³, 10.00 yd³, 10.00 yd³, and 7.00 yd³ (partial load)
 - Arrival times: 7:00 AM, 7:20 AM, 7:40 AM, 8:00 AM, and 8:20 AM
+- Pour duration: 94 minutes
 - Completion time: 8:34 AM
 - Weather: normal weather with no temperature warning
 - Total cost: $7,755.00
@@ -182,9 +239,11 @@ Expected results:
 - Area: 400 ft²
 - Raw volume: 4.94 yd³
 - Volume with waste: 4.94 yd³
-- Rounded order: 5 yd³
+- Rounded order: 5.00 yd³
 - Truckloads: 1
-- Final truck quantity: 5 yd³
+- Final truck quantity: 5.00 yd³
+- Arrival interval: 20 minutes
+- Schedule: Truck 1, 7:00 AM, 5.00 yd³, marked as a partial load
 - Pour duration: 10 minutes
 - Completion time: 7:10 AM
 - Weather: normal weather with no temperature warning
@@ -219,22 +278,25 @@ Change the temperature and check the displayed warning.
 ### Test 4: Invalid Inputs
 
 Use valid inputs for a baseline pour, then change one field at a time:
-- Length: 0 ft and -1 ft
-- Width: 0 ft and -1 ft
-- Thickness: 0 in and -1 in
+- Length: 0 ft, -1 ft, and 1000.1 ft
+- Width: 0 ft, -1 ft, and 1000.1 ft
+- Thickness: 0 in, -1 in, and 48.1 in
 - Waste: -1% and 26%
-- Truck capacity: 0 yd³ and -1 yd³
-- Placement rate: 0 yd³/hr and -1 yd³/hr
+- Truck capacity: 0 yd³, -1 yd³, and 15.1 yd³
+- Placement rate: 0 yd³/hr, -1 yd³/hr, and 200.1 yd³/hr
 - Temperature: -21°F and 121°F
-- Concrete price: $0/yd³ and -$1/yd³
-- Start time: 25:00 AM, 7:60 AM, and missing AM/PM
+- Concrete price: $0/yd³, -$1/yd³, and $1000.01/yd³ (typed as `0`, `-1`, and `1000.01`)
+- Start time: 25:00 AM, 7:60 AM, missing AM/PM (`7:00`), and a 24-hour time (`19:00`)
 - Blank length, width, thickness, waste, truck capacity, placement rate, temperature, start time, and concrete price fields
 - Letters in each numerical field
+- `inf`, `nan`, and `1e999` in each numerical field
+- Symbols that are not allowed: `10%` for waste, `$165` for concrete price, and `1,000` for length
 
 Expected:
 - The application identifies the invalid field by name.
 - The application displays an error message and does not calculate or crash.
-- Existing results remain unchanged or are cleared.
+- Any results already on the screen are cleared.
+- `1e999` is rejected because it is above the field's maximum (or outside the temperature and waste ranges).
 
 Verification:
 Enter each invalid value individually and observe the application response. Repeat for blank and nonnumeric input.
@@ -254,10 +316,28 @@ Inputs for the first pour:
 
 Change only slab length to 40 ft.
 
-Expected:
-- The first area is 400 ft² and the updated area is 800 ft².
+Expected for the first pour (20 ft):
+- Area: 400 ft²
+- Concrete volume: 4.94 yd³
+- Volume with waste: 5.43 yd³
+- Concrete order: 5.50 yd³
+- Truckloads: 1 (5.50 yd³, partial load, arriving at 7:00 AM)
+- Pour duration: 11 minutes
+- Completion time: 7:11 AM
+- Total cost: $907.50
+
+Expected for the updated pour (40 ft):
+- Area: 800 ft²
+- Concrete volume: 9.88 yd³
+- Volume with waste: 10.86 yd³
+- Concrete order: 11.00 yd³
+- Truckloads: 2 (10.00 yd³ at 7:00 AM, and 1.00 yd³ partial load at 7:20 AM)
+- Pour duration: 22 minutes
+- Completion time: 7:22 AM
+- Total cost: $1,815.00
+
+Expected comparison:
 - The first unrounded concrete volume and the updated unrounded concrete volume have a 1:2 ratio.
-- The waste volume and calculated truck quantities may change according to the listed formulas.
 
 Verification:
 Compare the original and updated calculations.
@@ -276,11 +356,11 @@ Inputs:
 - Concrete price: $165/yd³
 
 Expected:
-- Concrete order: 30 yd³
+- Concrete order: 30.00 yd³
 - Truckloads: 3
-- Each truck carries 10 yd³
-- Arrival times: 11:30 PM, 11:50 PM, and 12:10 AM the following day
-- Completion time: 12:30 AM the following day
+- Each truck carries 10.00 yd³, and no truck is marked as a partial load
+- Arrival times: 11:30 PM, 11:50 PM, and 12:10 AM (+1 day)
+- Completion time: 12:30 AM (+1 day)
 - Weather: normal weather with no temperature warning
 - Total cost: $4,950.00
 
@@ -300,26 +380,34 @@ Test each case with:
 Cases:
 - Length: 13.5 ft and thickness: 4 in, with 0% waste
 - Length: 13.5 ft and thickness: 4 in, with 25% waste
+- Length: 13.5 ft and thickness: 8 in, with 5% waste
 
 Hand calculation for the first case:
 - Area = 135 ft²
 - Raw volume = 135 × (4 / 12) / 27 = 1.6667 yd³
-- Waste volume = 1.6667 yd³
-- Rounded order = 2 yd³
+- Volume with waste = 1.6667 yd³
+- Rounded order = 2.00 yd³
 
 Hand calculation for the 25% waste case:
 - Area = 135 ft²
 - Raw volume = 1.6667 yd³
-- Waste volume = 2.0833 yd³
-- Rounded order = 2.5 yd³
+- Volume with waste = 2.0833 yd³
+- Rounded order = 2.50 yd³
+
+Hand calculation for the 8 in, 5% waste case:
+- Area = 135 ft²
+- Raw volume = 135 × (8 / 12) / 27 = 3.3333 yd³
+- Volume with waste = 13.5 × 10 × 8 × 105 / 32,400 = 3.50 yd³ exactly
+- Rounded order = 3.50 yd³
 
 Expected:
-- The first case orders 2 yd³.
-- The 25% case orders 2.5 yd³.
+- The first case orders 2.00 yd³.
+- The 25% case orders 2.50 yd³.
+- The 8 in, 5% waste case orders 3.50 yd³, not 4.00 yd³. Floating-point math gives 3.5000000000000004 yd³ here and would wrongly round up, so this case checks that the app uses `Decimal`.
 - A value exactly on a 0.5 yd³ boundary is unchanged.
 
 Verification:
-Enter both cases and confirm that rounding starts from the unrounded waste volume and then rounds upward to 0.5 yd³.
+Enter all three cases and confirm that rounding starts from the unrounded volume with waste and then rounds upward to 0.5 yd³.
 
 ### Test 8: Truck Capacity and Partial Load
 
@@ -335,11 +423,11 @@ Inputs:
 - Concrete price: $165/yd³
 
 Expected:
-- Raw volume = 1 yd³
-- Rounded order = 1 yd³
+- Raw volume = 1.00 yd³
+- Rounded order = 1.00 yd³
 - Truckloads = 1
-- Final truck quantity = 1 yd³
-- No truck is scheduled to carry more than 6 yd³
+- Final truck quantity = 1.00 yd³, marked as a partial load
+- No truck is scheduled to carry more than 6.00 yd³
 
 Verification:
 Confirm that one truck is scheduled and that the truck quantity is the full ordered quantity rather than the full truck capacity.
@@ -358,8 +446,8 @@ Inputs:
 - Concrete price: $165/yd³
 
 Expected:
-- Raw volume = 4.938... yd³
-- Rounded order = 5 yd³
+- Raw volume = 4.94 yd³ (unrounded 4.938...)
+- Rounded order = 5.00 yd³
 - Truckloads = 1
 - Arrival interval = 17.5 minutes, displayed as 18 minutes
 - Pour duration = 12.5 minutes, displayed as 13 minutes
@@ -383,23 +471,41 @@ Inputs:
 - Concrete price: $10.005/yd³
 
 Expected:
-- Raw volume = 5 yd³
-- Rounded order = 5 yd³
+- Raw volume = 5.00 yd³
+- Rounded order = 5.00 yd³
 - Truckloads = 1
 - Total cost = $50.03
 
 Verification:
 Confirm that the total cost is rounded half-up to 2 decimal places.
 
-All tests will be recorded as PASS or FAIL after the application is built. Failed tests will be corrected and repeated.
+### Test 11: Start Time Formats
+
+Use the Test 2 inputs (one truck, 10-minute pour) and change only the start time.
+
+Expected for valid times:
+- `12:00 AM` (midnight): arrival 12:00 AM, completion 12:10 AM
+- `12:00 PM` (noon): arrival 12:00 PM, completion 12:10 PM
+- `12:30 AM`: arrival 12:30 AM, completion 12:40 AM
+- `7:00am`, `07:00 AM`, and `7:00 Am`: accepted, arrival 7:00 AM
+
+Expected for invalid times:
+- `0:30 AM` is rejected because the hour must be 1 to 12.
+- `13:00 PM` is rejected because the hour must be 1 to 12.
+- The app names the start time box, clears the results, and does not calculate.
+
+Verification:
+Enter each start time and compare the arrival and completion times, or the error message.
+
+All tests will be recorded as PASS or FAIL after the application is built. Failed tests will be corrected and repeated. `test_calculations.py` runs every case above automatically and must pass before each push.
 
 ## Team workflow
 
 | Person | Responsible for |
 | --- | --- |
-| Sandy | Repository setup, spec sections (Purpose, Users, Inputs, Outputs, Platform), input screen, README |
-| Luke | Spec sections (Calculations, Validation plan), calculations.py, running the validation tests |
-| Jordan | Spec sections (Screens, Out of scope), results screen and schedule table |
+| Sandy | Repository setup, spec sections (Purpose, Users, Inputs, Outputs, Platform), `app.py` (window and input screen), README |
+| Luke | Spec sections (Calculations, Validation plan), `calculations.py`, `test_calculations.py`, running the validation tests |
+| Jordan | Spec sections (Screens, Out of scope), `results_view.py` (results screen and schedule table) |
 
 - Everyone pulls before starting work and pushes after each change that passes validation.
 - Each person commits from their own GitHub account.

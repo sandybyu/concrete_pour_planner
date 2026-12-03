@@ -34,3 +34,31 @@
 
 **Summary of response:** Reviewed spec.md without changing it or writing app code. Reported inconsistencies (hot-weather threshold, outputs vs. tests, 2-decimal display vs. test values, shared app.py ownership), unspecified behavior (time formats, inf/nan input, upper limits, next-day display), and floating-point/half-up rounding risks (e.g., 13.5 x 10 ft, 8 in, 5% waste computes 3.5000000000000004 yd3 and would order 4.0 instead of 3.5), with suggested fixes and added test cases.
 **Files changed:** prompt-logs/sandybyu.md (modified)
+
+## 2026-12-03 15:05 (local time)
+**Prompt:**
+> Thanks. Please update spec.md to fix these issues. Don't write any app code.
+>
+> 1. Do all money and volume math with Python's Decimal starting from the text the user typed, and round with ROUND_HALF_UP (not round()). Add the 13.5 x 10 ft, 8 in, 5% waste case to Test 7 (it must order 3.50 yd³).
+> 2. Use "90 °F or above" for hot weather in Outputs and Screens.
+> 3. Every number must be finite. Add inf, nan and 1e999 to Test 4 as invalid.
+> 4. Add maximum values to the Inputs table: slab length and width up to 1,000 ft, thickness up to 48 in, truck capacity up to 15 yd³, placement rate up to 200 yd³/hr, concrete price up to $1,000/yd³. Ranges include their endpoints. Add tests for just over each maximum.
+> 5. Add slab area, concrete order quantity and pour duration to Outputs and Screens.
+> 6. Write all expected volumes and truck amounts in the tests with 2 decimals (for example 47.00 yd³).
+> 7. When an input is invalid, the results are cleared. Use this in Calculations and Test 4.
+> 8. Team workflow: Jordan owns a new file results_view.py for the results screen and schedule table; Sandy owns app.py (window and input screen). Add results_view.py to Platform and structure.
+> 9. Use yd³ everywhere and always say "volume with waste".
+> 10. Start time: accept h:mm or hh:mm with AM or PM (any capital letters, space optional). 24-hour times are invalid. Add tests for 12:00 AM, 12:00 PM, 12:30 AM, 0:30 AM (invalid) and 13:00 PM (invalid).
+> 11. Times after midnight show "(+1 day)", for example 12:10 AM (+1 day).
+> 12. Numbers can have decimals. Extra spaces are removed. %, $ and commas are not allowed.
+> 13. A partial load means the final truck carries less than the truck capacity.
+> 14. The input boxes start filled with the example values. Reset clears all boxes and results.
+> 15. Add the exact numbers you gave for Test 5 and the schedule results for Test 2.
+> 16. Add test_calculations.py (unittest) that runs the validation cases, and list it in Platform and structure.
+> 17. Add a short list of the functions in calculations.py, with their inputs and what they return.
+> 18. Add to Out of scope: no delay between trucks, no supplier minimum loads or short-load fees, no taxes or delivery charges.
+>
+> Keep the rest of the text the same. Then commit with the message "Apply design review fixes to spec.md" and push.
+
+**Summary of response:** Updated spec.md with all 18 design review fixes (Decimal/ROUND_HALF_UP math with multiply-before-divide formulas, input maximums and entry rules, start time rules, (+1 day) display, results clearing, new outputs, 2-decimal test values, Test 5 and Test 2 expected numbers, new Test 7 case, new Test 11 for start times, calculations.py function table, results_view.py and test_calculations.py in the file list and team workflow, and new out-of-scope items). Verified the new expected values with Decimal; no app code or test code was written, and the validation cases could not be run because the app does not exist yet.
+**Files changed:** spec.md (modified), prompt-logs/sandybyu.md (modified)
