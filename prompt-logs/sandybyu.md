@@ -83,3 +83,16 @@
 
 **Summary of response:** Reviewed app.py against the Inputs, Input Validation, Screens and Platform sections of spec.md without changing it. Found nothing wrong for the first step. Noted things to plan for: Reset must also clear results, the boxes dictionary uses display labels as keys (agree on keys with Luke's plan_pour), the fixed 400x300 Results frame may cut off the schedule table, there is no construction-themed styling yet, and app.py is still uncommitted.
 **Files changed:** prompt-logs/sandybyu.md (modified)
+
+## 2026-12-03 16:41 (local time)
+**Prompt:**
+> In app.py, the color and font variables at the top (CONCRETE_GRAY, CHARCOAL, SAFETY_YELLOW, WHITE, TITLE_FONT, SECTION_FONT, TEXT_FONT) are not used yet. Please use them to give the window a simple construction look:
+> - gray window background
+> - a yellow header bar across the top with "Concrete Pour Planner" in the title font
+> - the Inputs and Results sections, labels and boxes use the new colors and fonts
+> - a yellow Calculate button and a dark Reset button with white text
+>
+> Only change app.py. Keep the 9 inputs, the example values, and the Reset and Calculate behavior the same. Don't commit; I'll test it and commit myself. Then explain what you changed in simple English.
+
+**Summary of response:** Styled app.py with the existing color and font variables: gray window, yellow title header bar, gray Inputs and Results sections with charcoal text, white input boxes, a yellow Calculate button and a charcoal Reset button with white text. The sections moved down one row to make room for the header. Checked that the 9 boxes still open with the example values and that Reset still clears them. Did not commit, as asked.
+**Files changed:** app.py (modified), prompt-logs/sandybyu.md (modified)
