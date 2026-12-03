@@ -27,3 +27,10 @@
 
 **Summary of response:** Read AGENTS.md and spec.md, verified the repository was clean and pulled latest GitHub changes, confirmed the Git identity, and identified the completed teammates' work from the specification and recent commits. Appended this prompt log entry without changing spec.md or app code.
 **Files changed:** prompt-logs/sandybyu.md (modified)
+
+## 2026-12-03 14:43 (local time)
+**Prompt:**
+> Read spec.md and review the design. Don't write any code. Point out any problems and suggest improvements.
+
+**Summary of response:** Reviewed spec.md without changing it or writing app code. Reported inconsistencies (hot-weather threshold, outputs vs. tests, 2-decimal display vs. test values, shared app.py ownership), unspecified behavior (time formats, inf/nan input, upper limits, next-day display), and floating-point/half-up rounding risks (e.g., 13.5 x 10 ft, 8 in, 5% waste computes 3.5000000000000004 yd3 and would order 4.0 instead of 3.5), with suggested fixes and added test cases.
+**Files changed:** prompt-logs/sandybyu.md (modified)
