@@ -31,51 +31,60 @@ If a box is empty or a number is outside its rule, the app shows a message that 
 
 ### Concrete Quantity
 
-- Slab area (ft²) = Length (ft) × Width (ft)
-- Thickness (ft) = Thickness (in) / 12
-- Concrete volume (yd³) = Slab area (ft²) × Thickness (ft) / 27
-- Volume with waste (yd³) = Concrete volume (yd³) × (1 + Waste percentage / 100)
-- Round the concrete order up to the nearest 0.5 yd³. If the quantity is already a multiple of 0.5 yd³, leave it unchanged.
+- Slab area (ft²) = Slab length (ft) × Slab width (ft).
+- Thickness (ft) = Slab thickness (in) / 12.
+- Concrete volume (yd³) = Slab area (ft²) × Thickness (ft) / 27.
+- Volume with waste (yd³) = Concrete volume (yd³) × (1 + Waste allowance (%) / 100).
+- Use the unrounded waste volume for the concrete order. Round the concrete order up to the nearest 0.5 yd³. If the waste volume is already a multiple of 0.5 yd³, leave it unchanged.
+- Display concrete volume, volume with waste, and concrete order quantity rounded to 2 decimal places. Do not use displayed volume values as the input for later calculations.
+- Use standard half-up decimal rounding for displayed values and schedule times. This means a value ending in exactly 5 is rounded upward.
 
 ### Truckloads
 
-- Number of truckloads = Concrete order quantity (yd³) / Truck capacity (yd³)
-- Round the number of truckloads up to the nearest whole number.
-- All trucks carry their maximum capacity except the final truck, which carries the remaining concrete.
-- Final truck quantity (yd³) = Concrete order quantity (yd³) - Truck capacity (yd³) × (Number of truckloads - 1)
+- Number of truckloads = ceiling(Concrete order quantity (yd³) / Truck capacity (yd³)).
+- Truck number is a whole number starting at 1.
+- Every truck except the final truck carries the full truck capacity.
+- Final truck quantity (yd³) = Concrete order quantity (yd³) - Truck capacity (yd³) × (Number of truckloads - 1). If this calculation is 0 yd³ for a full truckload order, the final truck carries the truck capacity.
+- Display every truck quantity rounded to 2 decimal places.
 
 ### Truck Arrival Schedule
 
-- Arrival interval (minutes) = Truck capacity (yd³) / Placement rate (yd³/hr) × 60
+- Arrival interval (minutes) = (Truck capacity (yd³) / Placement rate (yd³/hr)) × 60.
+- Round the displayed arrival interval to the nearest whole minute using half-up rounding.
+- The first truck arrives at the entered start time.
+- Truck arrival time = Start time + (Truck number - 1) × Unrounded arrival interval (minutes).
+- Round each displayed arrival time to the nearest whole minute using half-up rounding, then format it in 12-hour hh:mm AM/PM time and continue into the next day when needed.
 - Each truck is scheduled to arrive when the previous truck is expected to finish unloading.
-- Truck arrival time = First arrival time + (Truck number - 1) × Arrival interval (minutes)
 
 ### Pour Duration
 
-- Pour duration (minutes) = Concrete order quantity (yd³) / Placement rate (yd³/hr) × 60
-- Completion time = First truck arrival time + Pour duration (minutes)
+- Pour duration (minutes) = (Concrete order quantity (yd³) / Placement rate (yd³/hr)) × 60.
+- Completion time = Start time + Unrounded pour duration (minutes).
+- Round the displayed pour duration to the nearest whole minute and the completion time to the nearest whole minute using half-up rounding.
+- Format the completion time in 12-hour hh:mm AM/PM time and continue into the next day when needed.
 - These calculations assume continuous concrete placement without delays.
 
 ### Weather Warnings
 
 - Use the outdoor temperature entered by the user.
 - Below 40°F: cold weather warning.
-- 40°F to below 90°F: no temperature warning.
+- 40°F to below 90°F: normal weather with no temperature warning.
 - 90°F or above: hot weather warning.
 - These are simplified planning thresholds, not actual concrete placement safety determinations.
 
 ### Cost
 
-- Total concrete cost ($) = Concrete order quantity (yd³) × Concrete price ($/yd³)
-- Round the total concrete cost to 2 decimal places.
+- Total concrete cost ($) = Concrete order quantity (yd³) × Concrete price ($/yd³).
+- Round the total concrete cost to 2 decimal places using half-up decimal rounding.
 
 ### Input Validation
 
-- Slab length and width, slab thickness, truck capacity, placement rate, and concrete price must be greater than 0.
+- Slab length (ft), slab width (ft), slab thickness (in), truck capacity (yd³), placement rate (yd³/hr), and concrete price ($/yd³) must be greater than 0.
 - Waste percentage must be from 0% to 25%.
 - Air temperature must be from -20°F to 120°F.
 - Start time must be a valid hh:mm AM/PM time.
 - Blank or invalid numerical inputs should produce an error message instead of causing the app to crash.
+- The app must identify the invalid input and must not update or display calculated results.
 
 ## Outputs
 
@@ -129,23 +138,29 @@ Inputs:
 - Placement rate: 30 yd³/hr
 - Start time: 7:00 AM
 - Temperature: 65°F
+- Concrete price: $165/yd³
 
 Hand calculations:
 - Area = 40 ft × 60 ft = 2,400 ft²
-- Volume = 2,400 ft² × (6 in / 12) / 27 = 44.44 yd³
-- Volume with waste = 46.67 yd³
+- Raw volume = 2,400 ft² × (6 in / 12) / 27 = 44.44 yd³
+- Volume with waste = 44.4444 yd³ × 1.05 = 46.67 yd³
 - Rounded order = 47 yd³
 - Truckloads = 47 yd³ / 10 yd³, rounded up = 5
 - Arrival interval = 10 yd³ / 30 yd³/hr × 60 = 20 minutes
 - Pour duration = 47 yd³ / 30 yd³/hr × 60 = 94 minutes
+- Total cost = 47 yd³ × $165/yd³ = $7,755.00
 
 Expected results:
+- Slab area: 2,400 ft²
+- Concrete volume: 44.44 yd³
+- Volume with waste: 46.67 yd³
 - Concrete order: 47 yd³
 - Truckloads: 5
 - Truck quantities: 10 yd³, 10 yd³, 10 yd³, 10 yd³, and 7 yd³
 - Arrival times: 7:00 AM, 7:20 AM, 7:40 AM, 8:00 AM, and 8:20 AM
 - Completion time: 8:34 AM
-- No temperature warning
+- Weather: normal weather with no temperature warning
+- Total cost: $7,755.00
 
 Verification:
 Enter the inputs into the app and compare every result to the hand calculations.
@@ -160,47 +175,89 @@ Inputs:
 - Truck capacity: 10 yd³
 - Placement rate: 30 yd³/hr
 - Start time: 7:00 AM
+- Temperature: 65°F
+- Concrete price: $165/yd³
 
 Expected results:
 - Area: 400 ft²
 - Raw volume: 4.94 yd³
+- Volume with waste: 4.94 yd³
 - Rounded order: 5 yd³
 - Truckloads: 1
 - Final truck quantity: 5 yd³
 - Pour duration: 10 minutes
 - Completion time: 7:10 AM
+- Weather: normal weather with no temperature warning
+- Total cost: $825.00
 
 Verification:
 Enter the inputs and confirm that the application correctly handles a partially filled truck.
 
 ### Test 3: Weather Warnings
 
-Test temperatures of 30°F, 39°F, 40°F, 65°F, 89°F, 90°F, and 100°F.
+Inputs for each temperature:
+- Length: 20 ft
+- Width: 20 ft
+- Thickness: 4 in
+- Waste: 0%
+- Truck capacity: 10 yd³
+- Placement rate: 30 yd³/hr
+- Start time: 7:00 AM
+- Concrete price: $165/yd³
+
+Test temperatures individually: -20°F, 30°F, 39°F, 40°F, 65°F, 89°F, 90°F, 100°F, and 120°F.
 
 Expected:
-- Below 40°F produces a cold weather warning.
-- 40°F to below 90°F produces no temperature warning.
-- 90°F and above produces a hot weather warning.
+- -20°F, 30°F, and 39°F produce a cold weather warning.
+- 40°F, 65°F, and 89°F produce normal weather with no temperature warning.
+- 90°F, 100°F, and 120°F produce a hot weather warning.
+- Temperatures outside -20°F to 120°F are rejected as invalid inputs rather than producing a weather warning.
 
 Verification:
 Change the temperature and check the displayed warning.
 
 ### Test 4: Invalid Inputs
 
-Test negative dimensions, zero thickness, zero truck capacity, zero placement rate, negative waste, waste above 25%, temperatures outside -20°F to 120°F, invalid start times, zero or negative concrete price, blank fields, and letters in numerical fields.
+Use valid inputs for a baseline pour, then change one field at a time:
+- Length: 0 ft and -1 ft
+- Width: 0 ft and -1 ft
+- Thickness: 0 in and -1 in
+- Waste: -1% and 26%
+- Truck capacity: 0 yd³ and -1 yd³
+- Placement rate: 0 yd³/hr and -1 yd³/hr
+- Temperature: -21°F and 121°F
+- Concrete price: $0/yd³ and -$1/yd³
+- Start time: 25:00 AM, 7:60 AM, and missing AM/PM
+- Blank length, width, thickness, waste, truck capacity, placement rate, temperature, start time, and concrete price fields
+- Letters in each numerical field
 
 Expected:
+- The application identifies the invalid field by name.
 - The application displays an error message and does not calculate or crash.
+- Existing results remain unchanged or are cleared.
 
 Verification:
-Enter each invalid value individually and observe the application response.
+Enter each invalid value individually and observe the application response. Repeat for blank and nonnumeric input.
 
 ### Test 5: Calculation Consistency
 
-Double the slab length while keeping all other inputs unchanged.
+Inputs for the first pour:
+- Length: 20 ft
+- Width: 20 ft
+- Thickness: 4 in
+- Waste: 10%
+- Truck capacity: 10 yd³
+- Placement rate: 30 yd³/hr
+- Start time: 7:00 AM
+- Temperature: 65°F
+- Concrete price: $165/yd³
+
+Change only slab length to 40 ft.
 
 Expected:
-- The slab area and unrounded concrete volume both double.
+- The first area is 400 ft² and the updated area is 800 ft².
+- The first unrounded concrete volume and the updated unrounded concrete volume have a 1:2 ratio.
+- The waste volume and calculated truck quantities may change according to the listed formulas.
 
 Verification:
 Compare the original and updated calculations.
@@ -215,6 +272,8 @@ Inputs:
 - Truck capacity: 10 yd³
 - Placement rate: 30 yd³/hr
 - Start time: 11:30 PM
+- Temperature: 65°F
+- Concrete price: $165/yd³
 
 Expected:
 - Concrete order: 30 yd³
@@ -222,9 +281,115 @@ Expected:
 - Each truck carries 10 yd³
 - Arrival times: 11:30 PM, 11:50 PM, and 12:10 AM the following day
 - Completion time: 12:30 AM the following day
+- Weather: normal weather with no temperature warning
+- Total cost: $4,950.00
 
 Verification:
 Confirm that no unnecessary fourth truck is scheduled and that the times correctly cross midnight.
+
+### Test 7: Waste and 0.5 yd³ Order Rounding
+
+Test each case with:
+- Width: 10 ft
+- Truck capacity: 10 yd³
+- Placement rate: 30 yd³/hr
+- Start time: 7:00 AM
+- Temperature: 65°F
+- Concrete price: $165/yd³
+
+Cases:
+- Length: 13.5 ft and thickness: 4 in, with 0% waste
+- Length: 13.5 ft and thickness: 4 in, with 25% waste
+
+Hand calculation for the first case:
+- Area = 135 ft²
+- Raw volume = 135 × (4 / 12) / 27 = 1.6667 yd³
+- Waste volume = 1.6667 yd³
+- Rounded order = 2 yd³
+
+Hand calculation for the 25% waste case:
+- Area = 135 ft²
+- Raw volume = 1.6667 yd³
+- Waste volume = 2.0833 yd³
+- Rounded order = 2.5 yd³
+
+Expected:
+- The first case orders 2 yd³.
+- The 25% case orders 2.5 yd³.
+- A value exactly on a 0.5 yd³ boundary is unchanged.
+
+Verification:
+Enter both cases and confirm that rounding starts from the unrounded waste volume and then rounds upward to 0.5 yd³.
+
+### Test 8: Truck Capacity and Partial Load
+
+Inputs:
+- Length: 9 ft
+- Width: 9 ft
+- Thickness: 4 in
+- Waste: 0%
+- Truck capacity: 6 yd³
+- Placement rate: 30 yd³/hr
+- Start time: 8:00 AM
+- Temperature: 65°F
+- Concrete price: $165/yd³
+
+Expected:
+- Raw volume = 1 yd³
+- Rounded order = 1 yd³
+- Truckloads = 1
+- Final truck quantity = 1 yd³
+- No truck is scheduled to carry more than 6 yd³
+
+Verification:
+Confirm that one truck is scheduled and that the truck quantity is the full ordered quantity rather than the full truck capacity.
+
+### Test 9: Fractional Schedule Times
+
+Inputs:
+- Length: 20 ft
+- Width: 20 ft
+- Thickness: 4 in
+- Waste: 0%
+- Truck capacity: 7 yd³
+- Placement rate: 24 yd³/hr
+- Start time: 11:50 AM
+- Temperature: 65°F
+- Concrete price: $165/yd³
+
+Expected:
+- Raw volume = 4.938... yd³
+- Rounded order = 5 yd³
+- Truckloads = 1
+- Arrival interval = 17.5 minutes, displayed as 18 minutes
+- Pour duration = 12.5 minutes, displayed as 13 minutes
+- Arrival time = 11:50 AM
+- Completion time = 12:03 PM
+
+Verification:
+Confirm half-up rounding and verify that a fractional duration is displayed in whole clock minutes.
+
+### Test 10: Cost and Result Rounding
+
+Inputs:
+- Length: 27 ft
+- Width: 10 ft
+- Thickness: 6 in
+- Waste: 0%
+- Truck capacity: 10 yd³
+- Placement rate: 30 yd³/hr
+- Start time: 7:00 AM
+- Temperature: 65°F
+- Concrete price: $10.005/yd³
+
+Expected:
+- Raw volume = 5 yd³
+- Rounded order = 5 yd³
+- Truckloads = 1
+- Total cost = $50.03
+
+Verification:
+Confirm that the total cost is rounded half-up to 2 decimal places.
 
 All tests will be recorded as PASS or FAIL after the application is built. Failed tests will be corrected and repeated.
 

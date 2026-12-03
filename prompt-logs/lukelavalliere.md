@@ -235,3 +235,18 @@
 
 **Summary of response:** Pulled the latest repository changes and reviewed the Calculations and Validation Plan sections without modifying spec.md or application code. Identified missing complete test inputs, rounding-policy gaps, schedule-time precision concerns, conflict wording for the normal weather result, and several missing edge tests. Added this review request and response to the individual prompt log.
 **Files changed:** prompt-logs/lukelavalliere.md (modified)
+
+## 2026-12-03 14:25 (local time)
+**Prompt:**
+> Apply the necessary improvements from your design review to my Calculations and Validation Plan sections.
+>
+> Keep my teammates' contributions intact.
+>
+> Make sure every calculation and rule has a corresponding validation test with inputs, expected results, and a verification method.
+>
+> Make sure my individual prompt log accurately records the review and improvements.
+>
+> Do not build the application yet.
+
+**Summary of response:** Updated only Luke's Calculations and Validation Plan sections, leaving teammate-authored sections unchanged. Clarified unit-bearing formulas, unrounded versus displayed volumes, half-up rounding, truck quantities, arrival and completion times, costs, and input validation. Expanded the validation plan with complete inputs and expected results for rounding, partial loads, fractional schedules, overnight schedules, weather boundaries, invalid inputs, and cost rounding. Recorded this prompt and the improvements in the individual prompt log; no application code was written.
+**Files changed:** spec.md (modified); prompt-logs/lukelavalliere.md (modified)
