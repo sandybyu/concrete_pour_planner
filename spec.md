@@ -29,6 +29,54 @@ If a box is empty or a number is outside its rule, the app shows a message that 
 
 ## Calculations
 
+### Concrete Quantity
+
+- Slab area (ft²) = Length (ft) × Width (ft)
+- Thickness (ft) = Thickness (in) / 12
+- Concrete volume (yd³) = Slab area (ft²) × Thickness (ft) / 27
+- Volume with waste (yd³) = Concrete volume (yd³) × (1 + Waste percentage / 100)
+- Round the concrete order up to the nearest 0.5 yd³. If the quantity is already a multiple of 0.5 yd³, leave it unchanged.
+
+### Truckloads
+
+- Number of truckloads = Concrete order quantity (yd³) / Truck capacity (yd³)
+- Round the number of truckloads up to the nearest whole number.
+- All trucks carry their maximum capacity except the final truck, which carries the remaining concrete.
+- Final truck quantity (yd³) = Concrete order quantity (yd³) - Truck capacity (yd³) × (Number of truckloads - 1)
+
+### Truck Arrival Schedule
+
+- Arrival interval (minutes) = Truck capacity (yd³) / Placement rate (yd³/hr) × 60
+- Each truck is scheduled to arrive when the previous truck is expected to finish unloading.
+- Truck arrival time = First arrival time + (Truck number - 1) × Arrival interval (minutes)
+
+### Pour Duration
+
+- Pour duration (minutes) = Concrete order quantity (yd³) / Placement rate (yd³/hr) × 60
+- Completion time = First truck arrival time + Pour duration (minutes)
+- These calculations assume continuous concrete placement without delays.
+
+### Weather Warnings
+
+- Use the outdoor temperature entered by the user.
+- Below 40°F: cold weather warning.
+- 40°F to below 90°F: no temperature warning.
+- 90°F or above: hot weather warning.
+- These are simplified planning thresholds, not actual concrete placement safety determinations.
+
+### Cost
+
+- Total concrete cost ($) = Concrete order quantity (yd³) × Concrete price ($/yd³)
+- Round the total concrete cost to 2 decimal places.
+
+### Input Validation
+
+- Slab length and width, slab thickness, truck capacity, placement rate, and concrete price must be greater than 0.
+- Waste percentage must be from 0% to 25%.
+- Air temperature must be from -20°F to 120°F.
+- Start time must be a valid hh:mm AM/PM time.
+- Blank or invalid numerical inputs should produce an error message instead of causing the app to crash.
+
 ## Outputs
 
 - Concrete volume in cubic yards, without waste and with waste (rounded to 2 decimals)
@@ -69,6 +117,116 @@ Files:
 The app does not handle structural engineering design, live weather tracking, GPS truck tracking, actual concrete ordering, or complex slab shapes. It provides planning calculations and does not replace engineering review or decisions made by qualified professionals.
 
 ## Validation plan
+
+### Test 1: Standard Concrete Pour
+
+Inputs:
+- Length: 40 ft
+- Width: 60 ft
+- Thickness: 6 in
+- Waste: 5%
+- Truck capacity: 10 yd³
+- Placement rate: 30 yd³/hr
+- Start time: 7:00 AM
+- Temperature: 65°F
+
+Hand calculations:
+- Area = 40 ft × 60 ft = 2,400 ft²
+- Volume = 2,400 ft² × (6 in / 12) / 27 = 44.44 yd³
+- Volume with waste = 46.67 yd³
+- Rounded order = 47 yd³
+- Truckloads = 47 yd³ / 10 yd³, rounded up = 5
+- Arrival interval = 10 yd³ / 30 yd³/hr × 60 = 20 minutes
+- Pour duration = 47 yd³ / 30 yd³/hr × 60 = 94 minutes
+
+Expected results:
+- Concrete order: 47 yd³
+- Truckloads: 5
+- Truck quantities: 10 yd³, 10 yd³, 10 yd³, 10 yd³, and 7 yd³
+- Arrival times: 7:00 AM, 7:20 AM, 7:40 AM, 8:00 AM, and 8:20 AM
+- Completion time: 8:34 AM
+- No temperature warning
+
+Verification:
+Enter the inputs into the app and compare every result to the hand calculations.
+
+### Test 2: Small Pour
+
+Inputs:
+- Length: 20 ft
+- Width: 20 ft
+- Thickness: 4 in
+- Waste: 0%
+- Truck capacity: 10 yd³
+- Placement rate: 30 yd³/hr
+- Start time: 7:00 AM
+
+Expected results:
+- Area: 400 ft²
+- Raw volume: 4.94 yd³
+- Rounded order: 5 yd³
+- Truckloads: 1
+- Final truck quantity: 5 yd³
+- Pour duration: 10 minutes
+- Completion time: 7:10 AM
+
+Verification:
+Enter the inputs and confirm that the application correctly handles a partially filled truck.
+
+### Test 3: Weather Warnings
+
+Test temperatures of 30°F, 39°F, 40°F, 65°F, 89°F, 90°F, and 100°F.
+
+Expected:
+- Below 40°F produces a cold weather warning.
+- 40°F to below 90°F produces no temperature warning.
+- 90°F and above produces a hot weather warning.
+
+Verification:
+Change the temperature and check the displayed warning.
+
+### Test 4: Invalid Inputs
+
+Test negative dimensions, zero thickness, zero truck capacity, zero placement rate, negative waste, waste above 25%, temperatures outside -20°F to 120°F, invalid start times, zero or negative concrete price, blank fields, and letters in numerical fields.
+
+Expected:
+- The application displays an error message and does not calculate or crash.
+
+Verification:
+Enter each invalid value individually and observe the application response.
+
+### Test 5: Calculation Consistency
+
+Double the slab length while keeping all other inputs unchanged.
+
+Expected:
+- The slab area and unrounded concrete volume both double.
+
+Verification:
+Compare the original and updated calculations.
+
+### Test 6: Full Truckload Order and Overnight Schedule
+
+Inputs:
+- Length: 30 ft
+- Width: 54 ft
+- Thickness: 6 in
+- Waste: 0%
+- Truck capacity: 10 yd³
+- Placement rate: 30 yd³/hr
+- Start time: 11:30 PM
+
+Expected:
+- Concrete order: 30 yd³
+- Truckloads: 3
+- Each truck carries 10 yd³
+- Arrival times: 11:30 PM, 11:50 PM, and 12:10 AM the following day
+- Completion time: 12:30 AM the following day
+
+Verification:
+Confirm that no unnecessary fourth truck is scheduled and that the times correctly cross midnight.
+
+All tests will be recorded as PASS or FAIL after the application is built. Failed tests will be corrected and repeated.
 
 ## Team workflow
 
