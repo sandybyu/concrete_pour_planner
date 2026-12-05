@@ -9,6 +9,9 @@ CONCRETE_GRAY = "#d9d9d6"
 CHARCOAL = "#2f2f2f"
 SAFETY_YELLOW = "#f2b705"
 WHITE = "#ffffff"
+COLD_BLUE = "#1f77b4"
+HOT_RED = "#c62828"
+NORMAL_GREEN = "#2e7d32"
 
 SECTION_FONT = ("Segoe UI", 12, "bold")
 TEXT_FONT = ("Segoe UI", 10)
@@ -17,6 +20,7 @@ VALUE_FONT = ("Segoe UI", 10, "bold")
 _parent = None
 _value_labels = {}
 _schedule_tree = None
+_weather_label = None
 
 
 def _decimal(value):
@@ -72,6 +76,7 @@ def create_results_view(parent):
     """Create the compact results summary inside the app's existing results frame."""
     global _parent
     global _schedule_tree
+    global _weather_label
     _parent = parent
 
     for widget in parent.winfo_children():
@@ -188,6 +193,20 @@ def create_results_view(parent):
     scrollbar.grid(row=0, column=1, sticky="ns")
     _schedule_tree.configure(yscrollcommand=scrollbar.set)
 
+    _weather_label = tk.Label(
+        parent,
+        text="—",
+        font=TEXT_FONT,
+        bg=CONCRETE_GRAY,
+        fg=CHARCOAL,
+        anchor="center",
+        justify="center",
+        padx=6,
+        pady=4,
+        wraplength=340,
+    )
+    _weather_label.grid(row=13, column=0, columnspan=2, sticky="ew", pady=(5, 0))
+
     clear_results()
     return parent
 
@@ -206,6 +225,7 @@ def show_results(results):
     pour_duration = _first_result(results, "pour_duration", "pour_duration_minutes")
     completion = _first_result(results, "completion_time")
     cost = _first_result(results, "cost", "total_cost")
+    weather_message = _first_result(results, "weather_message")
 
     values = {
         "area_ft2": f"{_format_area(area)} ft²",
@@ -245,6 +265,28 @@ def show_results(results):
                     values=(truck_number, arrival_time, quantity_text, partial_text),
                 )
 
+    if _weather_label is not None:
+        if weather_message is None:
+            _weather_label.configure(
+                text="—",
+                bg=CONCRETE_GRAY,
+                fg=CHARCOAL,
+            )
+        else:
+            weather_text = str(weather_message)
+            weather_lower = weather_text.lower()
+            if "cold" in weather_lower:
+                weather_color = COLD_BLUE
+            elif "hot" in weather_lower:
+                weather_color = HOT_RED
+            else:
+                weather_color = NORMAL_GREEN
+            _weather_label.configure(
+                text=weather_text,
+                bg=weather_color,
+                fg=WHITE,
+            )
+
 
 def clear_results():
     """Clear all displayed result values."""
@@ -252,3 +294,9 @@ def clear_results():
         label.configure(text="—")
     if _schedule_tree is not None:
         _schedule_tree.delete(*_schedule_tree.get_children())
+    if _weather_label is not None:
+        _weather_label.configure(
+            text="—",
+            bg=CONCRETE_GRAY,
+            fg=CHARCOAL,
+        )
