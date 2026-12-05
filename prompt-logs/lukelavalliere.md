@@ -458,3 +458,74 @@
 
 **Summary of response:** Pulled the latest shared changes and added Decimal-based truck unloading durations, arrival intervals/schedules, total pour duration, and estimated completion times using `datetime`/`timedelta`; schedule rows include the table-compatible truck number, quantity, arrival time, and partial-load flag plus unloading duration and completion. The full suite passed: 13 tests, including the previous quantity/cost tests, requested standard pour, under-capacity load, exact full loads, and overnight rollover.
 **Files changed:** calculations.py (modified); test_calculations.py (modified); prompt-logs/lukelavalliere.md (modified)
+
+## 2026-12-05 11:12 (local time)
+**Prompt:**
+> Pull the latest changes from GitHub.
+>
+> Add weather warnings and input validation to my calculation engine.
+>
+> Use the temperature warning thresholds established in spec.md.
+>
+> If the spec contains the following agreed thresholds, implement them exactly:
+>
+> Below 40°F:
+> Cold weather warning. Consider cold-weather placement and curing precautions.
+>
+> 40°F to below 90°F:
+> No temperature warning.
+>
+> 90°F or above:
+> Hot weather warning. Consider hot-weather placement and curing precautions.
+>
+> These are simplified planning warnings, not a determination that a pour is safe.
+>
+> Add input validation.
+>
+> The following inputs must be greater than zero:
+> - length_ft
+> - width_ft
+> - thickness_in
+> - truck_capacity_yd3
+> - placement_rate_yd3_hr
+>
+> Waste percentage and concrete price cannot be negative.
+>
+> Outdoor temperatures may be negative.
+>
+> Reject:
+> - Missing required inputs
+> - Blank numerical inputs
+> - Invalid numerical values
+> - NaN and infinite values
+> - Invalid start times
+> - Values outside any agreed ranges in spec.md
+>
+> Return clear errors using an error-handling method compatible with app.py.
+>
+> Do not allow division by zero or invalid calculations.
+>
+> Test weather boundaries:
+> 30°F
+> 39°F
+> 40°F
+> 65°F
+> 89°F
+> 90°F
+> 100°F
+>
+> Test invalid inputs and confirm they are rejected correctly.
+>
+> Rerun all previous validation tests.
+>
+> Do not modify my teammates' files.
+>
+> Update my individual prompt log.
+>
+> After testing passes, commit with:
+> Add weather warnings and input validation
+>
+> Push to GitHub.
+
+**Summary of response:** Pulled the latest changes and added spec-bounded numeric/time validation with field-specific `InputError` exceptions, input validation in `plan_pour`, and the agreed cold/normal/hot weather messages with a safety disclaimer. Reran the full calculation suite: all 23 tests passed, including prior quantity, cost, and schedule checks, the specified weather boundaries, missing/blank/nonnumeric/non-finite/out-of-range inputs, time formats, and division-prevention cases.
+**Files changed:** calculations.py (modified); test_calculations.py (modified); prompt-logs/lukelavalliere.md (modified)

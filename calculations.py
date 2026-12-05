@@ -1,11 +1,32 @@
 """Decimal-based concrete quantity and material cost calculations."""
 
+import re
 from datetime import datetime, time, timedelta
 from decimal import Decimal, InvalidOperation, ROUND_CEILING, ROUND_HALF_UP
 from typing import Dict, List, Union
 
 
 NumericInput = Union[Decimal, float, int, str]
+INPUT_LABELS = {
+    "length_ft": "Slab length (ft)",
+    "width_ft": "Slab width (ft)",
+    "thickness_in": "Slab thickness (in)",
+    "waste_pct": "Waste allowance (%)",
+    "truck_capacity_yd3": "Truck capacity (yd³)",
+    "placement_rate_yd3_hr": "Placement rate (yd³/hr)",
+    "start_time": "Start time (h:mm AM/PM)",
+    "temperature_f": "Air temperature (°F)",
+    "price_per_yd3": "Concrete price ($/yd³)",
+}
+
+
+class InputError(ValueError):
+    """A user input error that identifies the invalid input box."""
+
+    def __init__(self, field_name: str, message: str) -> None:
+        self.field_name = field_name
+        self.message = message
+        super().__init__(f"{field_name}: {message}")
 
 
 def _as_decimal(value: NumericInput) -> Decimal:
@@ -193,3 +214,143 @@ def total_cost(order_yd3: NumericInput, price_per_yd3: NumericInput) -> Decimal:
     order = _as_decimal(order_yd3)
     price = _as_decimal(price_per_yd3)
     return (order * price).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+
+
+def parse_number(
+    text: NumericInput,
+    field_name: str,
+    minimum: NumericInput,
+    maximum: NumericInput,
+    allow_minimum: bool,
+) -> Decimal:
+    """Parse a finite number and reject values outside its inclusive limits."""
+    if text is None or not str(text).strip():
+        raise InputError(field_name, "A value is required.")
+
+    try:
+        value = _as_decimal(text)
+    except ValueError as error:
+        raise InputError(field_name, "Enter a finite number.") from error
+
+    lower_bound = _as_decimal(minimum)
+    upper_bound = _as_decimal(maximum)
+    below_minimum = value < lower_bound if allow_minimum else value <= lower_bound
+    if below_minimum or value > upper_bound:
+        lower_rule = "at least" if allow_minimum else "greater than"
+        raise InputError(
+            field_name,
+            f"Value must be {lower_rule} {lower_bound} and no more than {upper_bound}.",
+        )
+    return value
+
+
+def parse_start_time(text: str) -> int:
+    """Parse a 12-hour clock time and return minutes after midnight."""
+    field_name = INPUT_LABELS["start_time"]
+    if not isinstance(text, str) or not text.strip():
+        raise InputError(field_name, "Enter a start time in h:mm AM/PM format.")
+
+    match = re.fullmatch(
+        r"(1[0-2]|0?[1-9]):([0-5]\d)\s*(AM|PM)",
+        text.strip(),
+        flags=re.IGNORECASE,
+    )
+    if match is None:
+        raise InputError(field_name, "Enter a valid 12-hour time, such as 7:00 AM.")
+
+    hour = int(match.group(1)) % 12
+    minute = int(match.group(2))
+    if match.group(3).upper() == "PM":
+        hour += 12
+    return hour * 60 + minute
+
+
+def weather_message(temperature_f: NumericInput) -> str:
+    """Return simplified cold, normal, or hot planning guidance."""
+    temperature = parse_number(
+        temperature_f,
+        INPUT_LABELS["temperature_f"],
+        Decimal("-20"),
+        Decimal("120"),
+        allow_minimum=True,
+    )
+    safety_note = (
+        " These are simplified planning warnings, not a determination that a pour is safe."
+    )
+    if temperature < Decimal("40"):
+        return (
+            "Cold weather warning. Consider cold-weather placement and curing "
+            f"precautions.{safety_note}"
+        )
+    if temperature >= Decimal("90"):
+        return (
+            "Hot weather warning. Consider hot-weather placement and curing "
+            f"precautions.{safety_note}"
+        )
+    return f"No temperature warning.{safety_note}"
+
+
+def plan_pour(inputs: Dict[str, NumericInput]) -> Dict[str, object]:
+    """Validate all agreed inputs and return the complete pour-results mapping."""
+    if not isinstance(inputs, dict):
+        raise InputError("Inputs", "Provide a dictionary of input values.")
+
+    numeric_rules = {
+        "length_ft": (Decimal("0"), Decimal("1000"), False),
+        "width_ft": (Decimal("0"), Decimal("1000"), False),
+        "thickness_in": (Decimal("0"), Decimal("48"), False),
+        "waste_pct": (Decimal("0"), Decimal("25"), True),
+        "truck_capacity_yd3": (Decimal("0"), Decimal("15"), False),
+        "placement_rate_yd3_hr": (Decimal("0"), Decimal("200"), False),
+        "temperature_f": (Decimal("-20"), Decimal("120"), True),
+        "price_per_yd3": (Decimal("0"), Decimal("1000"), False),
+    }
+    checked: Dict[str, Decimal] = {}
+    start_minutes = 0
+
+    for key in INPUT_LABELS:
+        field_name = INPUT_LABELS[key]
+        if key not in inputs:
+            raise InputError(field_name, "This input is required.")
+        if key == "start_time":
+            start_minutes = parse_start_time(inputs[key])
+            continue
+
+        minimum, maximum, allow_minimum = numeric_rules[key]
+        checked[key] = parse_number(
+            inputs[key],
+            field_name,
+            minimum,
+            maximum,
+            allow_minimum,
+        )
+
+    quantities = concrete_quantities(
+        checked["length_ft"],
+        checked["width_ft"],
+        checked["thickness_in"],
+        checked["waste_pct"],
+    )
+    order = quantities["order_yd3"]
+    capacity = checked["truck_capacity_yd3"]
+    rate = checked["placement_rate_yd3_hr"]
+    start_datetime = datetime.combine(
+        datetime(2000, 1, 1).date(),
+        time(hour=start_minutes // 60, minute=start_minutes % 60),
+    )
+    schedule = arrival_schedule(
+        start_datetime,
+        order,
+        capacity,
+        rate,
+    )
+    return {
+        **quantities,
+        "truck_count": len(schedule),
+        "arrival_interval": arrival_interval_minutes(capacity, rate),
+        "schedule": schedule,
+        "pour_duration": pour_duration_minutes(order, rate),
+        "completion_time": estimated_completion_time(start_datetime, order, rate),
+        "weather_message": weather_message(checked["temperature_f"]),
+        "cost": total_cost(order, checked["price_per_yd3"]),
+    }

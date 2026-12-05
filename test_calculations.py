@@ -4,15 +4,21 @@ import unittest
 from decimal import Decimal
 
 from calculations import (
+    INPUT_LABELS,
+    InputError,
     arrival_interval_minutes,
     arrival_schedule,
     concrete_quantities,
     estimated_completion_time,
     final_truck_quantity,
+    parse_number,
+    parse_start_time,
+    plan_pour,
     pour_duration_minutes,
     total_cost,
     truck_count,
     truck_loads,
+    weather_message,
 )
 
 
@@ -185,6 +191,173 @@ class TruckScheduleTests(unittest.TestCase):
 
         self.assertEqual(schedule[0]["unloading_duration_minutes"], Decimal("12.5"))
         self.assertEqual(schedule[0]["unloading_completion_time"], "12:03 PM")
+
+
+class InputValidationAndWeatherTests(unittest.TestCase):
+    valid_inputs = {
+        "length_ft": 40.0,
+        "width_ft": 60.0,
+        "thickness_in": 6.0,
+        "waste_pct": 5.0,
+        "truck_capacity_yd3": 10.0,
+        "placement_rate_yd3_hr": 30.0,
+        "start_time": "7:00 AM",
+        "temperature_f": 65.0,
+        "price_per_yd3": 165.0,
+    }
+
+    def test_weather_thresholds(self):
+        cold_message = weather_message(30)
+        normal_message = weather_message(40)
+        hot_message = weather_message(90)
+
+        for temperature in (30, 39):
+            with self.subTest(temperature_f=temperature):
+                self.assertIn("Cold weather warning.", weather_message(temperature))
+        for temperature in (40, 65, 89):
+            with self.subTest(temperature_f=temperature):
+                self.assertTrue(
+                    weather_message(temperature).startswith("No temperature warning.")
+                )
+        for temperature in (90, 100):
+            with self.subTest(temperature_f=temperature):
+                self.assertIn("Hot weather warning.", weather_message(temperature))
+
+        self.assertIn("not a determination that a pour is safe", cold_message)
+        self.assertIn("not a determination that a pour is safe", normal_message)
+        self.assertIn("not a determination that a pour is safe", hot_message)
+
+    def test_weather_rejects_temperature_outside_spec_range(self):
+        for temperature in (-20.01, 120.01, float("nan"), float("inf")):
+            with self.subTest(temperature_f=temperature):
+                with self.assertRaises(InputError):
+                    weather_message(temperature)
+
+    def test_start_time_parsing_accepts_agreed_formats(self):
+        self.assertEqual(parse_start_time("7:00 AM"), 420)
+        self.assertEqual(parse_start_time("07:00 PM"), 1140)
+        self.assertEqual(parse_start_time("7:00am"), 420)
+        self.assertEqual(parse_start_time("12:00 AM"), 0)
+        self.assertEqual(parse_start_time("12:00 PM"), 720)
+
+    def test_invalid_start_times_raise_field_specific_input_error(self):
+        for start_time in ("", "7:00", "19:00", "0:30 AM", "13:00 PM", "7:60 AM"):
+            with self.subTest(start_time=start_time):
+                with self.assertRaises(InputError) as raised:
+                    parse_start_time(start_time)
+                self.assertEqual(
+                    raised.exception.field_name,
+                    INPUT_LABELS["start_time"],
+                )
+
+    def test_missing_and_blank_required_values_are_identified(self):
+        for key, label in INPUT_LABELS.items():
+            with self.subTest(missing=key):
+                inputs = self.valid_inputs.copy()
+                del inputs[key]
+                with self.assertRaises(InputError) as raised:
+                    plan_pour(inputs)
+                self.assertEqual(raised.exception.field_name, label)
+
+        for key, label in INPUT_LABELS.items():
+            if key == "start_time":
+                continue
+            with self.subTest(blank=key):
+                inputs = self.valid_inputs.copy()
+                inputs[key] = "   "
+                with self.assertRaises(InputError) as raised:
+                    plan_pour(inputs)
+                self.assertEqual(raised.exception.field_name, label)
+
+    def test_invalid_and_non_finite_numbers_are_identified(self):
+        numeric_keys = [key for key in INPUT_LABELS if key != "start_time"]
+        for key in numeric_keys:
+            for invalid in (
+                "not-a-number",
+                "NaN",
+                "Infinity",
+                "-Infinity",
+                "1e999",
+            ):
+                with self.subTest(field=key, value=invalid):
+                    inputs = self.valid_inputs.copy()
+                    inputs[key] = invalid
+                    with self.assertRaises(InputError) as raised:
+                        plan_pour(inputs)
+                    self.assertEqual(
+                        raised.exception.field_name,
+                        INPUT_LABELS[key],
+                    )
+
+    def test_all_spec_range_violations_are_rejected(self):
+        invalid_values = {
+            "length_ft": (0, -1, 1000.01),
+            "width_ft": (0, 1000.01),
+            "thickness_in": (0, 48.01),
+            "waste_pct": (-0.01, 25.01),
+            "truck_capacity_yd3": (0, 15.01),
+            "placement_rate_yd3_hr": (0, 200.01),
+            "temperature_f": (-20.01, 120.01),
+            "price_per_yd3": (0, -1, 1000.01),
+        }
+        for key, values in invalid_values.items():
+            for invalid in values:
+                with self.subTest(field=key, value=invalid):
+                    inputs = self.valid_inputs.copy()
+                    inputs[key] = invalid
+                    with self.assertRaises(InputError) as raised:
+                        plan_pour(inputs)
+                    self.assertEqual(
+                        raised.exception.field_name,
+                        INPUT_LABELS[key],
+                    )
+
+    def test_spec_range_endpoints_and_negative_temperature_are_valid(self):
+        endpoint_values = (
+            ("1000", 0, 1000, False),
+            ("48", 0, 48, False),
+            ("0", 0, 25, True),
+            ("25", 0, 25, True),
+            ("15", 0, 15, False),
+            ("200", 0, 200, False),
+            ("-20", -20, 120, True),
+            ("120", -20, 120, True),
+            ("1000", 0, 1000, False),
+        )
+        for value, minimum, maximum, allow_minimum in endpoint_values:
+            with self.subTest(value=value, minimum=minimum, maximum=maximum):
+                self.assertEqual(
+                    parse_number(
+                        value,
+                        "Test field",
+                        minimum,
+                        maximum,
+                        allow_minimum,
+                    ),
+                    Decimal(value),
+                )
+
+        inputs = self.valid_inputs.copy()
+        inputs["temperature_f"] = -20
+        self.assertIn("Cold weather warning.", plan_pour(inputs)["weather_message"])
+
+    def test_plan_pour_returns_results_view_keys_and_schedule_rows(self):
+        results = plan_pour(self.valid_inputs)
+
+        self.assertEqual(results["area_ft2"], Decimal("2400"))
+        self.assertEqual(results["truck_count"], 5)
+        self.assertEqual(results["arrival_interval"], Decimal("20"))
+        self.assertEqual(results["pour_duration"], Decimal("94"))
+        self.assertEqual(results["completion_time"], "8:34 AM")
+        self.assertEqual(results["cost"], Decimal("7755.00"))
+        self.assertEqual(results["schedule"][0]["truck_number"], 1)
+        self.assertEqual(results["schedule"][0]["quantity"], Decimal("10"))
+        self.assertEqual(results["schedule"][0]["arrival_time"], "7:00 AM")
+
+    def test_invalid_input_container_raises_readable_error(self):
+        with self.assertRaises(InputError) as raised:
+            plan_pour(None)
+        self.assertEqual(str(raised.exception), "Inputs: Provide a dictionary of input values.")
 
 
 if __name__ == "__main__":
