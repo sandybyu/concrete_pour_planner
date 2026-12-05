@@ -315,3 +315,72 @@
 
 **Summary of response:** Pulled the latest shared changes and reviewed `spec.md` and both existing Python files. Identified the planned calculation module, required calculation/validation behavior, results-view dictionary keys, teammate code to preserve, and the key mismatch between the agreed float inputs and the spec's raw-text/`Decimal` contract; no calculation code was written.
 **Files changed:** prompt-logs/lukelavalliere.md (modified)
+
+## 2026-12-05 11:05 (local time)
+**Prompt:**
+> Build the concrete quantity and cost calculation portion of my assigned calculation engine.
+>
+> Use the existing calculation module if one exists. Otherwise create calculations.py.
+>
+> Follow spec.md and preserve the input names agreed with my teammate.
+>
+> Implement these calculations:
+>
+> Slab area (ft²):
+> area = length_ft * width_ft
+>
+> Thickness (ft):
+> thickness = thickness_in / 12
+>
+> Raw concrete volume (yd³):
+> raw_volume = area * thickness / 27
+>
+> Volume including waste:
+> volume_with_waste = raw_volume * (1 + waste_pct / 100)
+>
+> Round the concrete order UP to the nearest 0.5 cubic yard, assuming this matches our agreed spec.
+>
+> Do not round intermediate calculations.
+>
+> Number of truckloads:
+> Round concrete order / truck_capacity_yd3 up to the nearest whole number.
+>
+> Final truck quantity:
+> concrete_order - truck_capacity_yd3 * (number_of_loads - 1)
+>
+> Total concrete material cost:
+> concrete_order * price_per_yd3
+>
+> Keep the calculations in clearly named functions and use simple comments explaining what each function does.
+>
+> Validate using this example:
+>
+> Length = 40 ft
+> Width = 60 ft
+> Thickness = 6 in
+> Waste = 5%
+> Truck capacity = 10 yd³
+> Price = $165/yd³
+>
+> Expected results:
+> Area = 2400 ft²
+> Raw volume = 44.444444 yd³
+> Volume with waste = 46.666667 yd³
+> Rounded order = 47 yd³
+> Number of loads = 5
+> Final load = 7 yd³
+> Total cost = $7,755
+>
+> Create automated tests that use the actual calculation functions.
+>
+> Do not modify my teammates' interface files.
+>
+> Record my prompt, changes, and actual test results in my individual prompt log.
+>
+> After testing passes, commit with:
+> Add concrete quantity and cost calculations
+>
+> Push the changes to the shared repository.
+
+**Summary of response:** Created Decimal-based concrete quantity, truck-count/load, and total material cost functions, preserving the agreed snake_case inputs and avoiding float arithmetic in calculations. Added nine automated tests for the requested example and related spec cases; all nine passed, and Pylance reported no errors.
+**Files changed:** calculations.py (created); test_calculations.py (created); prompt-logs/lukelavalliere.md (modified)
