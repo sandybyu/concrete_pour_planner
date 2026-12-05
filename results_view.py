@@ -1,6 +1,7 @@
 """Tkinter results summary for the Concrete Pour Planner."""
 
 import tkinter as tk
+from tkinter import ttk
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 
 
@@ -15,6 +16,7 @@ VALUE_FONT = ("Segoe UI", 10, "bold")
 
 _parent = None
 _value_labels = {}
+_schedule_tree = None
 
 
 def _decimal(value):
@@ -69,6 +71,7 @@ def _first_result(results, *keys):
 def create_results_view(parent):
     """Create the compact results summary inside the app's existing results frame."""
     global _parent
+    global _schedule_tree
     _parent = parent
 
     for widget in parent.winfo_children():
@@ -123,6 +126,68 @@ def create_results_view(parent):
 
     parent.columnconfigure(0, weight=1)
     parent.columnconfigure(1, weight=1)
+
+    schedule_header = tk.Label(
+        parent,
+        text="Truck Arrival Schedule",
+        font=SECTION_FONT,
+        bg=SAFETY_YELLOW,
+        fg=CHARCOAL,
+        pady=3,
+    )
+    schedule_header.grid(row=11, column=0, columnspan=2, sticky="ew", pady=(7, 3))
+
+    table_frame = tk.Frame(parent, bg=CONCRETE_GRAY)
+    table_frame.grid(row=12, column=0, columnspan=2, sticky="nsew")
+    table_frame.columnconfigure(0, weight=1)
+
+    style = ttk.Style(parent)
+    style.configure(
+        "PourSchedule.Treeview",
+        background=WHITE,
+        fieldbackground=WHITE,
+        foreground=CHARCOAL,
+        rowheight=20,
+        font=TEXT_FONT,
+    )
+    style.configure(
+        "PourSchedule.Treeview.Heading",
+        background=SAFETY_YELLOW,
+        foreground=CHARCOAL,
+        font=TEXT_FONT,
+    )
+    style.map(
+        "PourSchedule.Treeview",
+        background=[("selected", SAFETY_YELLOW)],
+        foreground=[("selected", CHARCOAL)],
+    )
+
+    _schedule_tree = ttk.Treeview(
+        table_frame,
+        columns=("truck", "arrival", "quantity", "partial"),
+        show="headings",
+        height=5,
+        style="PourSchedule.Treeview",
+    )
+    _schedule_tree.heading("truck", text="Truck")
+    _schedule_tree.heading("arrival", text="Arrival")
+    _schedule_tree.heading("quantity", text="Concrete (yd³)")
+    _schedule_tree.heading("partial", text="Partial")
+
+    _schedule_tree.column("truck", width=45, minwidth=45, anchor="center")
+    _schedule_tree.column("arrival", width=110, minwidth=110, anchor="center")
+    _schedule_tree.column("quantity", width=100, minwidth=100, anchor="e")
+    _schedule_tree.column("partial", width=65, minwidth=65, anchor="center")
+    _schedule_tree.grid(row=0, column=0, sticky="nsew")
+
+    scrollbar = ttk.Scrollbar(
+        table_frame,
+        orient="vertical",
+        command=_schedule_tree.yview,
+    )
+    scrollbar.grid(row=0, column=1, sticky="ns")
+    _schedule_tree.configure(yscrollcommand=scrollbar.set)
+
     clear_results()
     return parent
 
@@ -161,8 +226,29 @@ def show_results(results):
         else:
             label.configure(text=text)
 
+    if _schedule_tree is not None:
+        _schedule_tree.delete(*_schedule_tree.get_children())
+        schedule = results.get("schedule", [])
+        if isinstance(schedule, list):
+            for row in schedule:
+                if not isinstance(row, dict):
+                    continue
+                truck_number = row.get("truck_number", "")
+                arrival_time = row.get("arrival_time", "—")
+                quantity = _format_decimal(row.get("quantity"), 2)
+                quantity_text = "—" if quantity == "—" else f"{quantity}"
+                partial_load = row.get("partial_load", False)
+                partial_text = "Yes" if partial_load else ""
+                _schedule_tree.insert(
+                    "",
+                    "end",
+                    values=(truck_number, arrival_time, quantity_text, partial_text),
+                )
+
 
 def clear_results():
     """Clear all displayed result values."""
     for label, _unit in _value_labels.values():
         label.configure(text="—")
+    if _schedule_tree is not None:
+        _schedule_tree.delete(*_schedule_tree.get_children())

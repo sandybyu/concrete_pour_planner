@@ -105,3 +105,48 @@
 
 Tests were performed using sample data.
 Integration with calculations.py is pending.
+
+## 2026-12-05 10:24 (local time)
+**Prompt:**
+> Follow AGENTS.md and log this prompt in orozco883.md. Pull the latest changes from GitHub.
+>
+> Add the truck arrival schedule table to results_view.py below the existing Pour Summary.
+>
+> Include:
+> - Truck number
+> - Scheduled arrival time
+> - Concrete quantity in cubic yards
+> - Partial load indicator for the last truck when applicable
+> - Vertical scrollbar for longer schedules
+>
+> Match the existing yellow and gray construction theme. Use the schedule keys defined in spec.md. Make sure show_results() updates the table without duplicating rows and clear_results() clears the table.
+>
+> Test with sample data, including a partial truck load and multiple trucks. Report PASS/FAIL.
+>
+> Do not modify app.py or calculations.py. Do not add weather warnings yet. Show me the changes before committing.
+
+**Summary of response:** Pulled the latest repository changes and added a themed Tkinter truck arrival schedule below the Pour Summary in results_view.py. The table uses the spec keys, formats quantities in yd³ to two decimals, marks the final partial load, replaces existing rows on each update, clears with clear_results(), and includes a vertical scrollbar. No app.py, calculations.py, weather logic, or teammate files were modified.
+**Files changed:** results_view.py (modified); prompt-logs/orozco883.md (modified)
+
+### Truck schedule validation
+- Python syntax check: PASS
+- Five-truck partial-load sample: PASS
+- Repeated show_results() without duplicated rows: PASS
+- Clear table with clear_results(): PASS
+- Twelve-truck scrollbar sample: PASS
+- unittest discovery: NO TESTS PRESENT
+
+## 2026-12-05 10:26 (local time)
+**Prompt:**
+> Follow AGENTS.md and log this prompt in orozco883.md. Record the truck schedule validation results, including that the full unit test suite is still pending because no tests exist. Commit results_view.py and my prompt log with the message "Build and validate truck arrival schedule" and push to GitHub. Do not modify my teammates' files or include __pycache__.
+
+**Summary of response:** Recorded the truck schedule validation results and confirmed the full unit test suite is still pending because no tests exist. Verified the Git identity and pulled latest changes, then prepared to commit only results_view.py and the individual prompt log while excluding __pycache__.
+**Files changed:** results_view.py (modified); prompt-logs/orozco883.md (modified)
+
+### Recorded truck schedule validation
+- Python syntax check: PASS
+- Five-truck partial-load sample: PASS
+- Repeated show_results() without duplicated rows: PASS
+- Clear table with clear_results(): PASS
+- Twelve-truck scrollbar sample: PASS
+- Full unit test suite: PENDING; no test files exist in the repository
