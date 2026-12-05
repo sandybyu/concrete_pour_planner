@@ -48,9 +48,11 @@ If a box is empty or a number is outside its rule, the app shows a message that 
 
 ### Number Handling
 
-- All volume, money, and time calculations use Python's `Decimal`, starting from the text the user typed (after extra spaces are removed). Do not convert inputs to `float`.
-- All rounding uses `Decimal.quantize(..., rounding=ROUND_HALF_UP)`. Do not use Python's built-in `round()`, because it rounds a value ending in exactly 5 to the nearest even number.
+- The public `plan_pour(inputs)` function accepts the nine agreed input keys. Numeric values may be entry-box strings, integers, floats, or `Decimal` values; numeric inputs are converted with `Decimal(str(value).strip())` and validated before calculation. The desktop interface should pass entry-box strings so the decimal text is preserved.
+- Volume, money, and duration calculations use `Decimal`; do not convert values to binary floating point for calculation.
+- Display rounding uses `Decimal.quantize(..., rounding=ROUND_HALF_UP)`; concrete order quantity is separately rounded up using decimal ceiling to the next 0.5 yd³. Do not use Python's built-in `round()`, because it rounds a value ending in exactly 5 to the nearest even number.
 - To keep results exact, multiply before dividing. The formulas below are written in the order they should be calculated.
+- `plan_pour` returns unrounded volume, order, interval, and duration values. `results_view.py` formats displayed volumes and quantities to 2 decimal places and intervals and durations to whole minutes using half-up rounding. Cost is rounded to 2 decimal places in the calculation engine.
 
 ### Concrete Quantity
 
@@ -114,23 +116,36 @@ If a box is empty or a number is outside its rule, the app shows a message that 
 
 ### calculations.py Functions
 
-`calculations.py` contains only math and input checking. It does not import Tkinter. All numbers passed between functions are `Decimal`.
+`calculations.py` contains calculation and input-checking logic only; it does not import Tkinter. `plan_pour` converts and validates the input values before passing `Decimal` values to the calculation helpers. The schedule uses `datetime` and `timedelta`; display times are rounded to the nearest minute with half-up behavior.
 
 | Function | Inputs | Returns |
 | --- | --- | --- |
-| `parse_number(text, field_name, minimum, maximum, allow_minimum)` | Text from one box, the box name, its range, and whether the minimum itself is allowed (False for "more than 0") | The value as a finite `Decimal`. Raises `InputError` naming the box if the text is blank, not a number, not finite, or out of range. |
+| `parse_number(text, field_name, minimum, maximum, allow_minimum)` | Numeric text/value, the box label, its range, and whether the minimum itself is allowed | A finite `Decimal`. Raises `InputError` naming the box if blank, invalid, non-finite, or out of range. |
 | `parse_start_time(text)` | Start time text | Minutes after midnight as an `int` (0 to 1,439). Raises `InputError` if the time is invalid. |
-| `concrete_quantities(length_ft, width_ft, thickness_in, waste_pct)` | Slab size and waste allowance | Dictionary with `area_ft2`, `volume_yd3`, `volume_with_waste_yd3` (all unrounded) and `order_yd3` (rounded up to 0.5 yd³) |
-| `truck_loads(order_yd3, capacity_yd3)` | Concrete order and truck capacity | List of truck quantities in yd³, one per truck |
-| `arrival_schedule(start_minutes, truck_count, capacity_yd3, rate_yd3_hr)` | Start time, number of trucks, truck capacity, placement rate | List of unrounded arrival times, in minutes after midnight of the start day |
+| `concrete_quantities(length_ft, width_ft, thickness_in, waste_pct)` | Slab size and waste allowance | `area_ft2`, `volume_yd3`, and `volume_with_waste_yd3` as unrounded `Decimal` values, plus `order_yd3` rounded up to 0.5 yd³ |
+| `truck_count(order_yd3, capacity_yd3)` | Concrete order and truck capacity | Whole truck count, rounded up |
+| `final_truck_quantity(order_yd3, capacity_yd3)` | Concrete order and truck capacity | Final load quantity in yd³; returns the full capacity for an exact full-truck order |
+| `truck_loads(order_yd3, capacity_yd3)` | Concrete order and truck capacity | List of `Decimal` truck quantities in yd³ |
+| `unloading_duration_minutes(quantity_yd3, rate_yd3_hr)` | A truck's quantity and placement rate | Unrounded unloading duration in minutes |
+| `arrival_interval_minutes(capacity_yd3, rate_yd3_hr)` | Truck capacity and placement rate | Unrounded interval in minutes |
+| `arrival_schedule(start_time, order_yd3, capacity_yd3, rate_yd3_hr)` | Start time (`datetime`, `time`, or 12-hour string), order, capacity, and rate | List of schedule dictionaries described below; times are formatted with day offsets |
 | `pour_duration_minutes(order_yd3, rate_yd3_hr)` | Concrete order and placement rate | Unrounded pour duration in minutes |
-| `weather_message(temperature_f)` | Air temperature | The cold, normal, or hot weather message as text |
-| `total_cost(order_yd3, price_per_yd3)` | Concrete order and price | Total cost rounded to 2 decimal places |
-| `round_half_up(value, places)` | A `Decimal` and the number of decimal places (0 for whole minutes) | The value rounded with `ROUND_HALF_UP` |
-| `format_clock_time(minutes)` | Unrounded minutes after midnight of the start day | Text such as `7:20 AM` or `12:10 AM (+1 day)`, rounded to the nearest whole minute |
-| `plan_pour(inputs)` | Dictionary of the raw text from every box | Dictionary with every value the results screen shows (area, volumes, order, truck count, arrival interval, schedule rows with truck number, arrival time, quantity, and partial-load flag, pour duration, completion time, weather message, cost). Raises `InputError` naming the first invalid box, checked top to bottom. |
+| `estimated_completion_time(start_time, order_yd3, rate_yd3_hr)` | Start time, concrete order, and placement rate | Formatted completion time, including a day offset if needed |
+| `format_datetime(value, start)` | A `datetime` value and the start `datetime` | 12-hour clock text rounded to the nearest minute, with a day offset when applicable |
+| `weather_status(temperature_f)` | Air temperature | `"cold"`, `"normal"`, or `"hot"` |
+| `weather_message(temperature_f)` | Air temperature | Planning warning or normal-weather message, including the safety disclaimer |
+| `total_cost(order_yd3, price_per_yd3)` | Concrete order and price | Total material cost rounded to 2 decimal places |
+| `plan_pour(inputs)` | Dictionary containing the required input keys listed below; numerical values can be strings, integers, floats, or `Decimal`, while `start_time` is a string | Validated result dictionary described below. Raises `InputError` for the first invalid input in input order. |
 
-`InputError` is an exception class in `calculations.py`. It holds the name of the invalid box and a message for the user.
+Required input keys are `length_ft`, `width_ft`, `thickness_in`, `waste_pct`, `truck_capacity_yd3`, `placement_rate_yd3_hr`, `start_time`, `temperature_f`, and `price_per_yd3`.
+
+The public result dictionary preserves the keys consumed by `results_view.py`: `area_ft2`, `volume_yd3`, `volume_with_waste_yd3`, `order_yd3`, `truck_count`, `arrival_interval` (minutes), `pour_duration` (minutes), `completion_time`, `cost` (dollars), `weather_message`, and `schedule`. It also provides `final_truck_quantity_yd3` and `weather_status` (`"cold"`, `"normal"`, or `"hot"`). Area and volume fields use ft² and yd³ as indicated by their names; order, truck quantities, and final truck quantity are in yd³.
+
+Each `schedule` entry is a dictionary with `truck_number` (whole-number sequence starting at 1), `quantity` (yd³), `arrival_time` (formatted clock text), `unloading_duration_minutes` (unrounded `Decimal` minutes), `unloading_completion_time` (formatted clock text), and `partial_load` (boolean). These keys match the columns and partial-load handling in `results_view.py`.
+
+`InputError` is a `ValueError` subclass. It exposes `field_name` and `message`; converting the exception to text yields a user-readable message including the invalid input label.
+
+**Current integration status:** `results_view.py` consumes the result keys and schedule fields above, but `app.py`'s `calculate()` is still a placeholder. It does not yet build the agreed-key input dictionary, call `plan_pour`, catch `InputError`, create the results view, or call `show_results`. Coordinate those interface changes with Sandy/Jordan before editing their files; calculation-engine tests do not establish that the desktop UI is connected.
 
 ## Outputs
 
