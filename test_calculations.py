@@ -4,8 +4,12 @@ import unittest
 from decimal import Decimal
 
 from calculations import (
+    arrival_interval_minutes,
+    arrival_schedule,
     concrete_quantities,
+    estimated_completion_time,
     final_truck_quantity,
+    pour_duration_minutes,
     total_cost,
     truck_count,
     truck_loads,
@@ -129,6 +133,58 @@ class ConcreteQuantityTests(unittest.TestCase):
             truck_count(0, 10)
         with self.assertRaises(ValueError):
             truck_count(1, 0)
+
+
+class TruckScheduleTests(unittest.TestCase):
+    def test_standard_pour_schedule_and_durations(self):
+        schedule = arrival_schedule("7:00 AM", 47, 10, 30)
+
+        self.assertEqual(
+            [(row["truck_number"], row["quantity"], row["arrival_time"])
+             for row in schedule],
+            [
+                (1, Decimal("10"), "7:00 AM"),
+                (2, Decimal("10"), "7:20 AM"),
+                (3, Decimal("10"), "7:40 AM"),
+                (4, Decimal("10"), "8:00 AM"),
+                (5, Decimal("7"), "8:20 AM"),
+            ],
+        )
+        self.assertEqual(schedule[-1]["unloading_duration_minutes"], Decimal("14"))
+        self.assertEqual(schedule[-1]["unloading_completion_time"], "8:34 AM")
+        self.assertEqual(arrival_interval_minutes(10, 30), Decimal("20"))
+        self.assertEqual(pour_duration_minutes(47, 30), Decimal("94"))
+        self.assertEqual(estimated_completion_time("7:00 AM", 47, 30), "8:34 AM")
+        self.assertTrue(schedule[-1]["partial_load"])
+
+    def test_under_capacity_pour_uses_one_partial_truck(self):
+        schedule = arrival_schedule("7:00 AM", 5, 10, 30)
+
+        self.assertEqual(len(schedule), 1)
+        self.assertEqual(schedule[0]["quantity"], Decimal("5"))
+        self.assertEqual(schedule[0]["unloading_duration_minutes"], Decimal("10"))
+        self.assertEqual(schedule[0]["unloading_completion_time"], "7:10 AM")
+        self.assertTrue(schedule[0]["partial_load"])
+
+    def test_exact_full_trucks_have_no_partial_load(self):
+        schedule = arrival_schedule("11:30 PM", 30, 10, 30)
+
+        self.assertEqual(len(schedule), 3)
+        self.assertEqual(
+            [row["arrival_time"] for row in schedule],
+            ["11:30 PM", "11:50 PM", "12:10 AM (+1 day)"],
+        )
+        self.assertTrue(all(not row["partial_load"] for row in schedule))
+        self.assertEqual(
+            estimated_completion_time("11:30 PM", 30, 30),
+            "12:30 AM (+1 day)",
+        )
+
+    def test_fractional_duration_rounds_displayed_times_half_up(self):
+        schedule = arrival_schedule("11:50 AM", 5, 7, 24)
+
+        self.assertEqual(schedule[0]["unloading_duration_minutes"], Decimal("12.5"))
+        self.assertEqual(schedule[0]["unloading_completion_time"], "12:03 PM")
 
 
 if __name__ == "__main__":

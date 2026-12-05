@@ -384,3 +384,77 @@
 
 **Summary of response:** Created Decimal-based concrete quantity, truck-count/load, and total material cost functions, preserving the agreed snake_case inputs and avoiding float arithmetic in calculations. Added nine automated tests for the requested example and related spec cases; all nine passed, and Pylance reported no errors.
 **Files changed:** calculations.py (created); test_calculations.py (created); prompt-logs/lukelavalliere.md (modified)
+
+## 2026-12-05 11:10 (local time)
+**Prompt:**
+> Pull the latest changes from our shared repository.
+>
+> Continue building my Concrete Pour Planner calculation engine.
+>
+> Implement the truck scheduling calculations according to spec.md.
+>
+> Full truck unloading time in minutes:
+> truck_capacity_yd3 / placement_rate_yd3_hr * 60
+>
+> Truck arrival interval equals the full truck unloading time.
+>
+> Schedule each truck to arrive when the previous truck finishes unloading.
+>
+> All trucks carry their maximum capacity except the final truck, which carries the remaining concrete.
+>
+> Calculate each truck's:
+> - Load number
+> - Concrete quantity
+> - Arrival time
+> - Unloading duration
+> - Unloading completion time
+>
+> Total pour duration in minutes:
+> concrete_order / placement_rate_yd3_hr * 60
+>
+> Estimated pour completion:
+> start_time + total pour duration
+>
+> Use Python datetime and timedelta to handle times correctly, including schedules that continue past midnight.
+>
+> Return schedule data in a consistent structure that Jordan can use for the schedule table.
+>
+> Follow any output names and structures already agreed upon in the team spec or code.
+>
+> Do not build or modify the schedule display itself.
+>
+> Validation case:
+>
+> Concrete order = 47 yd³
+> Truck capacity = 10 yd³
+> Placement rate = 30 yd³/hr
+> Start time = 7:00 AM
+>
+> Expected results:
+>
+> Truck 1: 10 yd³, arrives 7:00 AM
+> Truck 2: 10 yd³, arrives 7:20 AM
+> Truck 3: 10 yd³, arrives 7:40 AM
+> Truck 4: 10 yd³, arrives 8:00 AM
+> Truck 5: 7 yd³, arrives 8:20 AM
+>
+> Final truck unloading duration = 14 minutes
+> Total pour duration = 94 minutes
+> Completion time = 8:34 AM
+>
+> Also test:
+> - A pour requiring less than one full truck
+> - An order requiring an exact number of full trucks
+> - A schedule that crosses midnight
+>
+> Rerun the previous concrete quantity and cost tests.
+>
+> Record actual validation results in my individual prompt log.
+>
+> After tests pass, commit with:
+> Add truck scheduling and pour duration calculations
+>
+> Push to the shared repository.
+
+**Summary of response:** Pulled the latest shared changes and added Decimal-based truck unloading durations, arrival intervals/schedules, total pour duration, and estimated completion times using `datetime`/`timedelta`; schedule rows include the table-compatible truck number, quantity, arrival time, and partial-load flag plus unloading duration and completion. The full suite passed: 13 tests, including the previous quantity/cost tests, requested standard pour, under-capacity load, exact full loads, and overnight rollover.
+**Files changed:** calculations.py (modified); test_calculations.py (modified); prompt-logs/lukelavalliere.md (modified)

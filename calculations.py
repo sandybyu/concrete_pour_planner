@@ -1,5 +1,6 @@
 """Decimal-based concrete quantity and material cost calculations."""
 
+from datetime import datetime, time, timedelta
 from decimal import Decimal, InvalidOperation, ROUND_CEILING, ROUND_HALF_UP
 from typing import Dict, List, Union
 
@@ -80,6 +81,111 @@ def truck_loads(order_yd3: NumericInput, capacity_yd3: NumericInput) -> List[Dec
     return [capacity] * (loads - 1) + [
         final_truck_quantity(order, capacity)
     ]
+
+
+def unloading_duration_minutes(
+    quantity_yd3: NumericInput, rate_yd3_hr: NumericInput
+) -> Decimal:
+    """Calculate how long a truck's concrete takes to place, in minutes."""
+    quantity = _as_decimal(quantity_yd3)
+    rate = _as_decimal(rate_yd3_hr)
+    if rate <= 0:
+        raise ValueError("Placement rate must be greater than zero.")
+    return quantity * Decimal("60") / rate
+
+
+def arrival_interval_minutes(
+    capacity_yd3: NumericInput, rate_yd3_hr: NumericInput
+) -> Decimal:
+    """Calculate the interval between truck arrivals, in minutes."""
+    return unloading_duration_minutes(capacity_yd3, rate_yd3_hr)
+
+
+def arrival_schedule(
+    start_time: Union[datetime, time, str],
+    order_yd3: NumericInput,
+    capacity_yd3: NumericInput,
+    rate_yd3_hr: NumericInput,
+) -> List[Dict[str, object]]:
+    """Build truck loads and arrival/unloading times, including day rollover."""
+    capacity = _as_decimal(capacity_yd3)
+    rate = _as_decimal(rate_yd3_hr)
+    loads = truck_loads(order_yd3, capacity)
+    if rate <= 0:
+        raise ValueError("Placement rate must be greater than zero.")
+
+    start = _as_datetime(start_time)
+
+    schedule: List[Dict[str, object]] = []
+    arrival = start
+    for load_number, quantity in enumerate(loads, start=1):
+        duration = unloading_duration_minutes(quantity, rate)
+        completion = arrival + _minutes_to_timedelta(duration)
+        schedule.append({
+            "truck_number": load_number,
+            "quantity": quantity,
+            "arrival_time": format_datetime(arrival, start),
+            "unloading_duration_minutes": duration,
+            "unloading_completion_time": format_datetime(completion, start),
+            "partial_load": quantity < capacity,
+        })
+        arrival = completion
+    return schedule
+
+
+def pour_duration_minutes(order_yd3: NumericInput, rate_yd3_hr: NumericInput) -> Decimal:
+    """Calculate the total concrete placement duration, in minutes."""
+    return unloading_duration_minutes(order_yd3, rate_yd3_hr)
+
+
+def estimated_completion_time(
+    start_time: Union[datetime, time, str],
+    order_yd3: NumericInput,
+    rate_yd3_hr: NumericInput,
+) -> str:
+    """Return formatted completion time after placing the entire order."""
+    start = _as_datetime(start_time)
+    duration = pour_duration_minutes(order_yd3, rate_yd3_hr)
+    completion = start + _minutes_to_timedelta(duration)
+    return format_datetime(completion, start)
+
+
+def _minutes_to_timedelta(minutes: Decimal) -> timedelta:
+    """Convert decimal minutes to datetime's microsecond resolution."""
+    microseconds = (minutes * Decimal("60_000_000")).quantize(
+        Decimal("1"), rounding=ROUND_HALF_UP
+    )
+    return timedelta(microseconds=int(microseconds))
+
+
+def _as_datetime(start_time: Union[datetime, time, str]) -> datetime:
+    """Convert supported start time values to a datetime anchor."""
+    if isinstance(start_time, datetime):
+        return start_time
+    if isinstance(start_time, time):
+        return datetime.combine(datetime.today().date(), start_time)
+    if isinstance(start_time, str):
+        try:
+            return datetime.strptime(
+                start_time.strip().upper().replace(" ", ""), "%I:%M%p"
+            )
+        except ValueError as error:
+            raise ValueError("Start time must be in h:mm AM/PM format.") from error
+    raise TypeError("start_time must be a datetime, time, or h:mm AM/PM string.")
+
+
+def format_datetime(value: datetime, start: datetime) -> str:
+    """Format a time in 12-hour form and indicate days after the start day."""
+    rounded = value.replace(second=0, microsecond=0)
+    if value.second >= 30:
+        rounded += timedelta(minutes=1)
+    elapsed_days = (rounded.date() - start.date()).days
+    text = rounded.strftime("%I:%M %p").lstrip("0")
+    if elapsed_days == 1:
+        return f"{text} (+1 day)"
+    if elapsed_days > 1:
+        return f"{text} (+{elapsed_days} days)"
+    return text
 
 
 def total_cost(order_yd3: NumericInput, price_per_yd3: NumericInput) -> Decimal:
