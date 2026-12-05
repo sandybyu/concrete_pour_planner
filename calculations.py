@@ -265,8 +265,8 @@ def parse_start_time(text: str) -> int:
     return hour * 60 + minute
 
 
-def weather_message(temperature_f: NumericInput) -> str:
-    """Return simplified cold, normal, or hot planning guidance."""
+def weather_status(temperature_f: NumericInput) -> str:
+    """Return the weather category: cold, normal, or hot."""
     temperature = parse_number(
         temperature_f,
         INPUT_LABELS["temperature_f"],
@@ -274,15 +274,25 @@ def weather_message(temperature_f: NumericInput) -> str:
         Decimal("120"),
         allow_minimum=True,
     )
+    if temperature < Decimal("40"):
+        return "cold"
+    if temperature >= Decimal("90"):
+        return "hot"
+    return "normal"
+
+
+def weather_message(temperature_f: NumericInput) -> str:
+    """Return simplified cold, normal, or hot planning guidance."""
+    status = weather_status(temperature_f)
     safety_note = (
         " These are simplified planning warnings, not a determination that a pour is safe."
     )
-    if temperature < Decimal("40"):
+    if status == "cold":
         return (
             "Cold weather warning. Consider cold-weather placement and curing "
             f"precautions.{safety_note}"
         )
-    if temperature >= Decimal("90"):
+    if status == "hot":
         return (
             "Hot weather warning. Consider hot-weather placement and curing "
             f"precautions.{safety_note}"
@@ -291,7 +301,47 @@ def weather_message(temperature_f: NumericInput) -> str:
 
 
 def plan_pour(inputs: Dict[str, NumericInput]) -> Dict[str, object]:
-    """Validate all agreed inputs and return the complete pour-results mapping."""
+    """Validate inputs and return results without depending on Tkinter.
+
+    Inputs use the agreed keys: ``length_ft``, ``width_ft``, ``thickness_in``,
+    ``waste_pct``, ``truck_capacity_yd3``, ``placement_rate_yd3_hr``,
+    ``start_time``, ``temperature_f``, and ``price_per_yd3``.
+
+    Existing result-view keys are preserved: ``area_ft2``, ``volume_yd3``,
+    ``volume_with_waste_yd3``, ``order_yd3``, ``truck_count``,
+    ``arrival_interval`` (minutes), ``pour_duration`` (minutes),
+    ``completion_time``, ``cost`` (dollars), ``weather_message``, and
+    ``schedule``. The complete result also includes
+    ``final_truck_quantity_yd3`` and ``weather_status`` (``cold``, ``normal``,
+    or ``hot``). Schedule rows retain ``truck_number``, ``quantity`` (yd³),
+    ``arrival_time``, and ``partial_load``, with
+    ``unloading_duration_minutes`` and ``unloading_completion_time``.
+
+    Example app.py usage, after importing ``InputError`` and ``plan_pour`` and
+    collecting the existing input boxes:
+
+        inputs = {
+            "length_ft": boxes["Slab length (ft)"].get(),
+            "width_ft": boxes["Slab width (ft)"].get(),
+            "thickness_in": boxes["Slab thickness (in)"].get(),
+            "waste_pct": boxes["Waste allowance (%)"].get(),
+            "truck_capacity_yd3": boxes["Truck capacity (yd³)"].get(),
+            "placement_rate_yd3_hr": boxes["Placement rate (yd³/hr)"].get(),
+            "start_time": boxes["Start time (h:mm AM/PM)"].get(),
+            "temperature_f": boxes["Air temperature (°F)"].get(),
+            "price_per_yd3": boxes["Concrete price ($/yd³)"].get(),
+        }
+        try:
+            results = plan_pour(inputs)
+        except InputError as error:
+            messagebox.showerror("Invalid input", str(error))
+        else:
+            area = results["area_ft2"]
+            schedule = results["schedule"]
+
+    Raises ``InputError`` (a ``ValueError``) with ``field_name`` and ``message``
+    when a required input is missing, invalid, or outside its allowed range.
+    """
     if not isinstance(inputs, dict):
         raise InputError("Inputs", "Provide a dictionary of input values.")
 
@@ -344,13 +394,16 @@ def plan_pour(inputs: Dict[str, NumericInput]) -> Dict[str, object]:
         capacity,
         rate,
     )
+    temperature = checked["temperature_f"]
     return {
         **quantities,
         "truck_count": len(schedule),
+        "final_truck_quantity_yd3": final_truck_quantity(order, capacity),
         "arrival_interval": arrival_interval_minutes(capacity, rate),
         "schedule": schedule,
         "pour_duration": pour_duration_minutes(order, rate),
         "completion_time": estimated_completion_time(start_datetime, order, rate),
-        "weather_message": weather_message(checked["temperature_f"]),
+        "weather_status": weather_status(temperature),
+        "weather_message": weather_message(temperature),
         "cost": total_cost(order, checked["price_per_yd3"]),
     }

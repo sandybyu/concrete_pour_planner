@@ -529,3 +529,69 @@
 
 **Summary of response:** Pulled the latest changes and added spec-bounded numeric/time validation with field-specific `InputError` exceptions, input validation in `plan_pour`, and the agreed cold/normal/hot weather messages with a safety disclaimer. Reran the full calculation suite: all 23 tests passed, including prior quantity, cost, and schedule checks, the specified weather boundaries, missing/blank/nonnumeric/non-finite/out-of-range inputs, time formats, and division-prevention cases.
 **Files changed:** calculations.py (modified); test_calculations.py (modified); prompt-logs/lukelavalliere.md (modified)
+
+## 2026-12-05 11:14 (local time)
+**Prompt:**
+> Pull the latest changes from GitHub.
+>
+> Combine my completed calculation functions into the public function:
+>
+> plan_pour(inputs)
+>
+> The input dictionary must accept these exact keys:
+>
+> length_ft
+> width_ft
+> thickness_in
+> waste_pct
+> truck_capacity_yd3
+> placement_rate_yd3_hr
+> start_time
+> temperature_f
+> price_per_yd3
+>
+> Use all the previously validated calculation functions.
+>
+> The function must return results containing:
+>
+> - Slab area
+> - Raw concrete volume
+> - Volume including waste
+> - Rounded concrete order
+> - Number of truckloads
+> - Final truck quantity
+> - Truck arrival interval
+> - Total pour duration
+> - Estimated completion time
+> - Total material cost
+> - Weather status
+> - Weather warning message
+> - Complete truck arrival schedule
+>
+> Before choosing output dictionary keys, inspect app.py, the schedule display code, and spec.md.
+>
+> Preserve any output keys my teammates already expect.
+>
+> If output names have not been established, propose consistent names with units and document them so I can share them with my teammates.
+>
+> Do not silently rename existing inputs or outputs.
+>
+> Keep plan_pour independent of Tkinter. It should calculate and return data without opening a window or modifying interface widgets.
+>
+> Create a short example showing exactly how app.py should call plan_pour(inputs) and access the results.
+>
+> Test the complete function using the same default input values currently shown in my teammate's application.
+>
+> Rerun all previous tests.
+>
+> Update my individual prompt log.
+>
+> After testing passes, commit with:
+> Complete plan_pour calculation interface
+>
+> Push the changes to GitHub.
+>
+> Give me the exact function import, input keys, output keys, schedule structure, and error-handling behavior so I can send them to my teammates.
+
+**Summary of response:** Combined the validated calculation components into `plan_pour(inputs)`, preserving the existing results-view output keys and adding documented `final_truck_quantity_yd3` and `weather_status` fields. Documented an app-call example and schedule schema; verified the current app defaults produce the expected complete result. All 24 calculation tests passed, including previous validation tests.
+**Files changed:** calculations.py (modified); test_calculations.py (modified); prompt-logs/lukelavalliere.md (modified)

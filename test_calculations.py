@@ -19,6 +19,7 @@ from calculations import (
     truck_count,
     truck_loads,
     weather_message,
+    weather_status,
 )
 
 
@@ -223,6 +224,9 @@ class InputValidationAndWeatherTests(unittest.TestCase):
             with self.subTest(temperature_f=temperature):
                 self.assertIn("Hot weather warning.", weather_message(temperature))
 
+        self.assertEqual(weather_status(30), "cold")
+        self.assertEqual(weather_status(65), "normal")
+        self.assertEqual(weather_status(100), "hot")
         self.assertIn("not a determination that a pour is safe", cold_message)
         self.assertIn("not a determination that a pour is safe", normal_message)
         self.assertIn("not a determination that a pour is safe", hot_message)
@@ -346,13 +350,61 @@ class InputValidationAndWeatherTests(unittest.TestCase):
 
         self.assertEqual(results["area_ft2"], Decimal("2400"))
         self.assertEqual(results["truck_count"], 5)
+        self.assertEqual(results["final_truck_quantity_yd3"], Decimal("7"))
         self.assertEqual(results["arrival_interval"], Decimal("20"))
         self.assertEqual(results["pour_duration"], Decimal("94"))
         self.assertEqual(results["completion_time"], "8:34 AM")
+        self.assertEqual(results["weather_status"], "normal")
         self.assertEqual(results["cost"], Decimal("7755.00"))
         self.assertEqual(results["schedule"][0]["truck_number"], 1)
         self.assertEqual(results["schedule"][0]["quantity"], Decimal("10"))
         self.assertEqual(results["schedule"][0]["arrival_time"], "7:00 AM")
+
+    def test_plan_pour_with_current_app_default_inputs(self):
+        inputs = {
+            "length_ft": "40",
+            "width_ft": "30",
+            "thickness_in": "4",
+            "waste_pct": "10",
+            "truck_capacity_yd3": "10",
+            "placement_rate_yd3_hr": "30",
+            "start_time": "7:00 AM",
+            "temperature_f": "75",
+            "price_per_yd3": "165",
+        }
+
+        results = plan_pour(inputs)
+
+        self.assertEqual(results["area_ft2"], Decimal("1200"))
+        self.assertEqual(results["order_yd3"], Decimal("16.5"))
+        self.assertEqual(results["truck_count"], 2)
+        self.assertEqual(results["final_truck_quantity_yd3"], Decimal("6.5"))
+        self.assertEqual(results["arrival_interval"], Decimal("20"))
+        self.assertEqual(results["pour_duration"], Decimal("33"))
+        self.assertEqual(results["completion_time"], "7:33 AM")
+        self.assertEqual(results["cost"], Decimal("2722.50"))
+        self.assertEqual(results["weather_status"], "normal")
+        self.assertEqual(
+            results["schedule"],
+            [
+                {
+                    "truck_number": 1,
+                    "quantity": Decimal("10"),
+                    "arrival_time": "7:00 AM",
+                    "unloading_duration_minutes": Decimal("20"),
+                    "unloading_completion_time": "7:20 AM",
+                    "partial_load": False,
+                },
+                {
+                    "truck_number": 2,
+                    "quantity": Decimal("6.5"),
+                    "arrival_time": "7:20 AM",
+                    "unloading_duration_minutes": Decimal("13"),
+                    "unloading_completion_time": "7:33 AM",
+                    "partial_load": True,
+                },
+            ],
+        )
 
     def test_invalid_input_container_raises_readable_error(self):
         with self.assertRaises(InputError) as raised:
