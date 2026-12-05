@@ -497,7 +497,31 @@ Expected for invalid times:
 Verification:
 Enter each start time and compare the arrival and completion times, or the error message.
 
-All tests will be recorded as PASS or FAIL after the application is built. Failed tests will be corrected and repeated. `test_calculations.py` runs every case above automatically and must pass before each push.
+### Calculation Engine Validation Results (2026-12-05)
+
+These validation cases were run through the real `plan_pour(inputs)` function and calculation helpers. The complete `python -m unittest test_calculations` suite passed (44 tests). UI-only behavior such as clearing Tkinter widgets is not covered by this calculation-engine validation.
+
+| Test | Inputs | Expected result | Actual result | Status |
+| --- | --- | --- | --- | --- |
+| Standard pour | 40 ft × 60 ft slab; 6 in thickness; 5% waste; 10 yd³ truck; 30 yd³/hr rate; 7:00 AM; 65°F; $165/yd³ | Area 2,400 ft²; raw 44.444444 yd³; with waste 46.666667 yd³; order 47 yd³; 5 loads (10, 10, 10, 10, 7 yd³); arrivals 7:00, 7:20, 7:40, 8:00, 8:20 AM; duration 94 min; completion 8:34 AM; cost $7,755.00 | Area 2,400 ft²; raw 44.444444 yd³; with waste 46.666667 yd³; order 47 yd³; 5 loads (10, 10, 10, 10, 7 yd³); arrivals 7:00, 7:20, 7:40, 8:00, 8:20 AM; duration 94 min; completion 8:34 AM; cost $7,755.00 | PASS |
+| Small partial load | 20 ft × 20 ft; 4 in; 0% waste; 10 yd³ truck; 30 yd³/hr; 7:00 AM; 65°F; $165/yd³ | 5 yd³ order; one partial load; 10 min duration; 7:10 AM completion | 5 yd³ order; one 5 yd³ partial load; 10 min duration; 7:10 AM completion | PASS |
+| Exact full truckloads | 30 ft × 54 ft; 6 in; 0% waste; 10 yd³ truck; 30 yd³/hr; 7:00 AM; 65°F; $165/yd³ | 30 yd³ order; 3 full loads of 10 yd³; no partial loads | 30 yd³ order; 3 full loads of 10 yd³; no partial loads | PASS |
+| Zero waste | 13.5 ft × 10 ft; 4 in; 0% waste; 10 yd³ truck; 30 yd³/hr; 7:00 AM; 65°F; $165/yd³ | Raw and waste volume 1.666667 yd³; order 2 yd³ | Raw and waste volume 1.666667 yd³; order 2 yd³ | PASS |
+| Waste/order rounding boundaries | 13.5 ft × 10 ft; 4 in/0% waste, 4 in/25% waste, and 8 in/5% waste; 10 yd³ truck; 30 yd³/hr | Orders 2 yd³, 2.5 yd³, and exactly 3.5 yd³ | Orders 2.0 yd³, 2.5 yd³, and 3.5 yd³ | PASS |
+| Partial final load | Standard pour inputs | Final truck carries 7 yd³ and is marked partial | Final truck carries 7 yd³ and is marked partial | PASS |
+| Truck capacity partial-load case | 9 ft × 9 ft; 4 in; 0% waste; 6 yd³ truck; 30 yd³/hr; 8:00 AM; 65°F; $165/yd³ | 1 yd³ order on one partial truck, not exceeding 6 yd³ capacity | 1.0 yd³ order and one 1.0 yd³ partial truck | PASS |
+| Overnight schedule | 30 ft × 54 ft; 6 in; 0% waste; 10 yd³ truck; 30 yd³/hr; 11:30 PM; 65°F; $165/yd³ | Arrivals 11:30 PM, 11:50 PM, 12:10 AM (+1 day); completion 12:30 AM (+1 day) | Arrivals 11:30 PM, 11:50 PM, 12:10 AM (+1 day); completion 12:30 AM (+1 day) | PASS |
+| Hot weather | Standard pour inputs; 90°F | Hot status and hot-weather warning | `hot`; hot-weather placement and curing warning | PASS |
+| Cold weather | Standard pour inputs; 30°F | Cold status and cold-weather warning | `cold`; cold-weather placement and curing warning | PASS |
+| Temperature boundaries | Standard pour inputs at -20°F, 30°F, 39°F, 40°F, 65°F, 89°F, 90°F, 100°F, and 120°F | Cold below 40°F; normal from 40°F to below 90°F; hot at or above 90°F | `cold`, `cold`, `cold`, `normal`, `normal`, `normal`, `hot`, `hot`, `hot` | PASS |
+| Material cost | 27 ft × 10 ft; 6 in; 0% waste; $10.005/yd³ | 5 yd³ order; $50.03 total cost | 5 yd³ order; $50.03 total cost | PASS |
+| Fractional schedule rounding | 20 ft × 20 ft; 4 in; 0% waste; 7 yd³ truck; 24 yd³/hr; 11:50 AM; 65°F; $165/yd³ | 17.5 min interval (display 18 min); 12.5 min pour (display 13 min); completion 12:03 PM | Interval 17.5 min; pour duration 12.5 min; completion 12:03 PM | PASS |
+| Valid start-time formats | One-truck 5 yd³ pour; start times 12:00 AM, 12:00 PM, 12:30 AM, 7:00am, 07:00 AM, and 7:00 Am | All accepted; arrivals and completion times correctly formatted | All six formats accepted and expected arrival/completion times matched | PASS |
+| Invalid input rejection | One field at a time: missing/blank, invalid text/symbols, NaN/infinity/1e999, out-of-range values, or invalid start time | Raise a field-specific `InputError`; do not calculate | All tested invalid values raised `InputError` identifying the corresponding input | PASS |
+| Doubling length | 20 ft then 40 ft length; 20 ft width; 4 in; 10% waste; other inputs unchanged | Doubling length doubles the unrounded volume | 4.938271604938271604938271605 yd³ then 9.876543209876543209876543210 yd³; ratio 2 | PASS |
+| Truck quantity sum | Standard pour inputs | Sum of all truck quantities equals the 47 yd³ order | 47 yd³ total truck quantity equals 47 yd³ order | PASS |
+| Final-truck completion | Standard pour inputs | Final truck completion equals overall completion at 8:34 AM | Final truck and overall completion both 8:34 AM | PASS |
+| Current application defaults | 40 ft × 30 ft; 4 in; 10% waste; 10 yd³ truck; 30 yd³/hr; 7:00 AM; 75°F; $165/yd³ | Area 1,200 ft²; raw 14.814815 yd³; with waste 16.296296 yd³; order 16.5 yd³; 2 loads (10 and 6.5 yd³); 20 min interval; arrivals 7:00 and 7:20 AM; duration 33 min; completion 7:33 AM; cost $2,722.50; normal weather | All expected values matched; weather status `normal` and message begins “No temperature warning.” | PASS |
 
 ## Team workflow
 

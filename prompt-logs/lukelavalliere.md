@@ -595,3 +595,80 @@
 
 **Summary of response:** Combined the validated calculation components into `plan_pour(inputs)`, preserving the existing results-view output keys and adding documented `final_truck_quantity_yd3` and `weather_status` fields. Documented an app-call example and schedule schema; verified the current app defaults produce the expected complete result. All 24 calculation tests passed, including previous validation tests.
 **Files changed:** calculations.py (modified); test_calculations.py (modified); prompt-logs/lukelavalliere.md (modified)
+
+## 2026-12-05 11:16 (local time)
+**Prompt:**
+> Pull the latest changes from GitHub.
+>
+> Perform a complete validation of my Concrete Pour Planner calculation engine.
+>
+> Read the Validation plan in spec.md and run every test relevant to my assigned calculations.
+>
+> Use the real plan_pour(inputs) function and actual calculation functions, not separate copies of the equations.
+>
+> Include these tests where consistent with our team spec:
+>
+> 1. Standard concrete pour
+> 2. Small pour requiring one partial truckload
+> 3. Exact full truckload order
+> 4. Zero waste
+> 5. Partial final truckload
+> 6. Overnight truck schedule
+> 7. Hot weather warning
+> 8. Cold weather warning
+> 9. Temperature boundary values
+> 10. Concrete material cost
+> 11. Invalid input rejection
+> 12. Doubling slab length doubles unrounded volume
+> 13. Sum of truck quantities equals the rounded concrete order
+> 14. Final truck completion equals the overall pour completion
+>
+> Also validate using the example shown in our current application:
+>
+> length_ft = 40
+> width_ft = 30
+> thickness_in = 4
+> waste_pct = 10
+> truck_capacity_yd3 = 10
+> placement_rate_yd3_hr = 30
+> start_time = "7:00 AM"
+> temperature_f = 75
+> price_per_yd3 = 165
+>
+> Assuming half-yard rounding, expected results:
+>
+> Area = 1,200 ft²
+> Raw concrete volume = 14.814815 yd³
+> Volume with waste = 16.296296 yd³
+> Concrete order = 16.5 yd³
+> Number of truckloads = 2
+> Truck quantities = 10 and 6.5 yd³
+> Arrival interval = 20 minutes
+> Truck arrivals = 7:00 AM and 7:20 AM
+> Pour duration = 33 minutes
+> Completion = 7:33 AM
+> Material cost = $2,722.50
+> Weather status = No temperature warning
+>
+> Create a validation table showing:
+> - Test
+> - Inputs
+> - Expected result
+> - Actual result
+> - PASS or FAIL
+>
+> Fix any failed tests and rerun the complete test suite.
+>
+> Document the actual validation results in my assigned section of spec.md without overwriting my teammates' contributions.
+>
+> Do not fabricate results or claim tests passed if they were not run.
+>
+> Update my individual prompt log.
+>
+> Commit with:
+> Validate concrete pour calculation engine
+>
+> Push to the shared repository.
+
+**Summary of response:** Pulled the shared repository, added full `plan_pour(inputs)` validation cases for the assigned validation plan (including all listed scenarios, spec rounding/time cases, invalid fields, and the current application defaults), and recorded an expected/actual/PASS table only after observing the actual function results. The complete unittest suite passed with 44 tests.
+**Files changed:** test_calculations.py (modified); spec.md (modified); prompt-logs/lukelavalliere.md (modified)

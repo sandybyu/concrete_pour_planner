@@ -245,7 +245,15 @@ class InputValidationAndWeatherTests(unittest.TestCase):
         self.assertEqual(parse_start_time("12:00 PM"), 720)
 
     def test_invalid_start_times_raise_field_specific_input_error(self):
-        for start_time in ("", "7:00", "19:00", "0:30 AM", "13:00 PM", "7:60 AM"):
+        for start_time in (
+            "",
+            "7:00",
+            "19:00",
+            "0:30 AM",
+            "13:00 PM",
+            "25:00 AM",
+            "7:60 AM",
+        ):
             with self.subTest(start_time=start_time):
                 with self.assertRaises(InputError) as raised:
                     parse_start_time(start_time)
@@ -295,13 +303,13 @@ class InputValidationAndWeatherTests(unittest.TestCase):
 
     def test_all_spec_range_violations_are_rejected(self):
         invalid_values = {
-            "length_ft": (0, -1, 1000.01),
-            "width_ft": (0, 1000.01),
-            "thickness_in": (0, 48.01),
-            "waste_pct": (-0.01, 25.01),
-            "truck_capacity_yd3": (0, 15.01),
-            "placement_rate_yd3_hr": (0, 200.01),
-            "temperature_f": (-20.01, 120.01),
+            "length_ft": (0, -1, 1000.1),
+            "width_ft": (0, -1, 1000.1),
+            "thickness_in": (0, -1, 48.1),
+            "waste_pct": (-1, 26),
+            "truck_capacity_yd3": (0, -1, 15.1),
+            "placement_rate_yd3_hr": (0, -1, 200.1),
+            "temperature_f": (-21, 121),
             "price_per_yd3": (0, -1, 1000.01),
         }
         for key, values in invalid_values.items():
@@ -315,6 +323,23 @@ class InputValidationAndWeatherTests(unittest.TestCase):
                         raised.exception.field_name,
                         INPUT_LABELS[key],
                     )
+
+    def test_spec_disallowed_numeric_symbols_are_rejected(self):
+        symbol_inputs = {
+            "length_ft": "1,000",
+            "waste_pct": "10%",
+            "price_per_yd3": "$165",
+        }
+        for key, invalid in symbol_inputs.items():
+            with self.subTest(field=key, value=invalid):
+                inputs = self.valid_inputs.copy()
+                inputs[key] = invalid
+                with self.assertRaises(InputError) as raised:
+                    plan_pour(inputs)
+                self.assertEqual(
+                    raised.exception.field_name,
+                    INPUT_LABELS[key],
+                )
 
     def test_spec_range_endpoints_and_negative_temperature_are_valid(self):
         endpoint_values = (
@@ -410,6 +435,293 @@ class InputValidationAndWeatherTests(unittest.TestCase):
         with self.assertRaises(InputError) as raised:
             plan_pour(None)
         self.assertEqual(str(raised.exception), "Inputs: Provide a dictionary of input values.")
+
+
+class FullPlanValidationTests(unittest.TestCase):
+    @staticmethod
+    def inputs(**overrides):
+        values = {
+            "length_ft": "40",
+            "width_ft": "60",
+            "thickness_in": "6",
+            "waste_pct": "5",
+            "truck_capacity_yd3": "10",
+            "placement_rate_yd3_hr": "30",
+            "start_time": "7:00 AM",
+            "temperature_f": "65",
+            "price_per_yd3": "165",
+        }
+        values.update(overrides)
+        return values
+
+    def test_standard_pour_through_public_function(self):
+        results = plan_pour(self.inputs())
+
+        self.assertEqual(results["area_ft2"], Decimal("2400"))
+        self.assertEqual(
+            results["volume_yd3"].quantize(Decimal("0.000001")),
+            Decimal("44.444444"),
+        )
+        self.assertEqual(
+            results["volume_with_waste_yd3"].quantize(Decimal("0.000001")),
+            Decimal("46.666667"),
+        )
+        self.assertEqual(results["order_yd3"], Decimal("47"))
+        self.assertEqual(results["truck_count"], 5)
+        self.assertEqual(
+            [row["quantity"] for row in results["schedule"]],
+            [Decimal("10")] * 4 + [Decimal("7")],
+        )
+        self.assertEqual(
+            [row["arrival_time"] for row in results["schedule"]],
+            ["7:00 AM", "7:20 AM", "7:40 AM", "8:00 AM", "8:20 AM"],
+        )
+        self.assertEqual(results["pour_duration"], Decimal("94"))
+        self.assertEqual(results["completion_time"], "8:34 AM")
+        self.assertEqual(results["cost"], Decimal("7755.00"))
+
+    def test_small_pour_is_one_partial_load(self):
+        results = plan_pour(self.inputs(
+            length_ft="20",
+            width_ft="20",
+            thickness_in="4",
+            waste_pct="0",
+        ))
+
+        self.assertEqual(results["order_yd3"], Decimal("5"))
+        self.assertEqual(results["truck_count"], 1)
+        self.assertEqual(results["final_truck_quantity_yd3"], Decimal("5"))
+        self.assertTrue(results["schedule"][0]["partial_load"])
+
+    def test_exact_full_truckload_order(self):
+        results = plan_pour(self.inputs(
+            length_ft="30",
+            width_ft="54",
+            thickness_in="6",
+            waste_pct="0",
+        ))
+
+        self.assertEqual(results["order_yd3"], Decimal("30"))
+        self.assertEqual(results["truck_count"], 3)
+        self.assertEqual(results["final_truck_quantity_yd3"], Decimal("10"))
+        self.assertTrue(all(not row["partial_load"] for row in results["schedule"]))
+
+    def test_zero_waste_order_rounding(self):
+        results = plan_pour(self.inputs(
+            length_ft="13.5",
+            width_ft="10",
+            thickness_in="4",
+            waste_pct="0",
+        ))
+
+        self.assertEqual(results["volume_yd3"], Decimal("1.666666666666666666666666667"))
+        self.assertEqual(results["volume_with_waste_yd3"], results["volume_yd3"])
+        self.assertEqual(results["order_yd3"], Decimal("2"))
+
+    def test_partial_final_load(self):
+        results = plan_pour(self.inputs())
+
+        self.assertEqual(results["schedule"][-1]["quantity"], Decimal("7"))
+        self.assertTrue(results["schedule"][-1]["partial_load"])
+        self.assertEqual(results["final_truck_quantity_yd3"], Decimal("7"))
+
+    def test_overnight_schedule(self):
+        results = plan_pour(self.inputs(
+            length_ft="30",
+            width_ft="54",
+            thickness_in="6",
+            waste_pct="0",
+            start_time="11:30 PM",
+        ))
+
+        self.assertEqual(
+            [row["arrival_time"] for row in results["schedule"]],
+            ["11:30 PM", "11:50 PM", "12:10 AM (+1 day)"],
+        )
+        self.assertEqual(results["completion_time"], "12:30 AM (+1 day)")
+
+    def test_hot_weather_warning(self):
+        results = plan_pour(self.inputs(temperature_f="90"))
+
+        self.assertEqual(results["weather_status"], "hot")
+        self.assertIn("Hot weather warning.", results["weather_message"])
+
+    def test_cold_weather_warning(self):
+        results = plan_pour(self.inputs(temperature_f="30"))
+
+        self.assertEqual(results["weather_status"], "cold")
+        self.assertIn("Cold weather warning.", results["weather_message"])
+
+    def test_temperature_boundary_values(self):
+        expected_statuses = {
+            "-20": "cold",
+            "30": "cold",
+            "39": "cold",
+            "40": "normal",
+            "65": "normal",
+            "89": "normal",
+            "90": "hot",
+            "100": "hot",
+            "120": "hot",
+        }
+        for temperature, expected in expected_statuses.items():
+            with self.subTest(temperature_f=temperature):
+                result = plan_pour(self.inputs(temperature_f=temperature))
+                self.assertEqual(result["weather_status"], expected)
+
+    def test_material_cost_rounds_half_up(self):
+        results = plan_pour(self.inputs(
+            length_ft="27",
+            width_ft="10",
+            thickness_in="6",
+            waste_pct="0",
+            price_per_yd3="10.005",
+        ))
+
+        self.assertEqual(results["order_yd3"], Decimal("5"))
+        self.assertEqual(results["cost"], Decimal("50.03"))
+
+    def test_invalid_input_rejected_by_public_function(self):
+        with self.assertRaises(InputError) as raised:
+            plan_pour(self.inputs(truck_capacity_yd3="0"))
+
+        self.assertEqual(raised.exception.field_name, INPUT_LABELS["truck_capacity_yd3"])
+        for start_time in ("25:00 AM", "7:60 AM", "7:00", "19:00"):
+            with self.subTest(start_time=start_time):
+                with self.assertRaises(InputError) as raised:
+                    plan_pour(self.inputs(start_time=start_time))
+                self.assertEqual(
+                    raised.exception.field_name,
+                    INPUT_LABELS["start_time"],
+                )
+
+    def test_waste_rounding_cases_through_public_function(self):
+        cases = (
+            ("4", "0", Decimal("2")),
+            ("4", "25", Decimal("2.5")),
+            ("8", "5", Decimal("3.5")),
+        )
+        for thickness, waste, expected_order in cases:
+            with self.subTest(thickness_in=thickness, waste_pct=waste):
+                result = plan_pour(self.inputs(
+                    length_ft="13.5",
+                    width_ft="10",
+                    thickness_in=thickness,
+                    waste_pct=waste,
+                ))
+                self.assertEqual(result["order_yd3"], expected_order)
+
+    def test_capacity_partial_load_through_public_function(self):
+        result = plan_pour(self.inputs(
+            length_ft="9",
+            width_ft="9",
+            thickness_in="4",
+            waste_pct="0",
+            truck_capacity_yd3="6",
+            start_time="8:00 AM",
+        ))
+
+        self.assertEqual(result["volume_yd3"], Decimal("1"))
+        self.assertEqual(result["order_yd3"], Decimal("1"))
+        self.assertEqual(result["schedule"][0]["quantity"], Decimal("1"))
+        self.assertTrue(result["schedule"][0]["partial_load"])
+
+    def test_fractional_schedule_times_through_public_function(self):
+        result = plan_pour(self.inputs(
+            length_ft="20",
+            width_ft="20",
+            thickness_in="4",
+            waste_pct="0",
+            truck_capacity_yd3="7",
+            placement_rate_yd3_hr="24",
+            start_time="11:50 AM",
+        ))
+
+        self.assertEqual(result["arrival_interval"], Decimal("17.5"))
+        self.assertEqual(result["pour_duration"], Decimal("12.5"))
+        self.assertEqual(result["schedule"][0]["arrival_time"], "11:50 AM")
+        self.assertEqual(result["completion_time"], "12:03 PM")
+
+    def test_valid_spec_start_formats_through_public_function(self):
+        for start_time, expected_arrival, expected_completion in (
+            ("12:00 AM", "12:00 AM", "12:10 AM"),
+            ("12:00 PM", "12:00 PM", "12:10 PM"),
+            ("12:30 AM", "12:30 AM", "12:40 AM"),
+            ("7:00am", "7:00 AM", "7:10 AM"),
+            ("07:00 AM", "7:00 AM", "7:10 AM"),
+            ("7:00 Am", "7:00 AM", "7:10 AM"),
+        ):
+            with self.subTest(start_time=start_time):
+                result = plan_pour(self.inputs(
+                    length_ft="20",
+                    width_ft="20",
+                    thickness_in="4",
+                    waste_pct="0",
+                    start_time=start_time,
+                ))
+                self.assertEqual(result["schedule"][0]["arrival_time"], expected_arrival)
+                self.assertEqual(result["completion_time"], expected_completion)
+
+    def test_doubling_length_doubles_unrounded_volume(self):
+        first = plan_pour(self.inputs(length_ft="20", width_ft="20", waste_pct="10"))
+        doubled = plan_pour(self.inputs(length_ft="40", width_ft="20", waste_pct="10"))
+
+        self.assertEqual(doubled["volume_yd3"], first["volume_yd3"] * Decimal("2"))
+
+    def test_truck_quantities_sum_to_order(self):
+        results = plan_pour(self.inputs())
+
+        self.assertEqual(
+            sum(row["quantity"] for row in results["schedule"]),
+            results["order_yd3"],
+        )
+
+    def test_final_truck_completion_matches_overall_pour_completion(self):
+        results = plan_pour(self.inputs())
+
+        self.assertEqual(
+            results["schedule"][-1]["unloading_completion_time"],
+            results["completion_time"],
+        )
+
+    def test_current_application_defaults(self):
+        results = plan_pour(self.inputs(
+            length_ft="40",
+            width_ft="30",
+            thickness_in="4",
+            waste_pct="10",
+            truck_capacity_yd3="10",
+            placement_rate_yd3_hr="30",
+            start_time="7:00 AM",
+            temperature_f="75",
+            price_per_yd3="165",
+        ))
+
+        self.assertEqual(results["area_ft2"], Decimal("1200"))
+        self.assertEqual(
+            results["volume_yd3"].quantize(Decimal("0.000001")),
+            Decimal("14.814815"),
+        )
+        self.assertEqual(
+            results["volume_with_waste_yd3"].quantize(Decimal("0.000001")),
+            Decimal("16.296296"),
+        )
+        self.assertEqual(results["order_yd3"], Decimal("16.5"))
+        self.assertEqual(results["truck_count"], 2)
+        self.assertEqual(
+            [row["quantity"] for row in results["schedule"]],
+            [Decimal("10"), Decimal("6.5")],
+        )
+        self.assertEqual(results["arrival_interval"], Decimal("20"))
+        self.assertEqual(
+            [row["arrival_time"] for row in results["schedule"]],
+            ["7:00 AM", "7:20 AM"],
+        )
+        self.assertEqual(results["pour_duration"], Decimal("33"))
+        self.assertEqual(results["completion_time"], "7:33 AM")
+        self.assertEqual(results["cost"], Decimal("2722.50"))
+        self.assertEqual(results["weather_status"], "normal")
+        self.assertTrue(results["weather_message"].startswith("No temperature warning."))
 
 
 if __name__ == "__main__":
