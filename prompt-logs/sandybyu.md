@@ -96,3 +96,19 @@
 
 **Summary of response:** Styled app.py with the existing color and font variables: gray window, yellow title header bar, gray Inputs and Results sections with charcoal text, white input boxes, a yellow Calculate button and a charcoal Reset button with white text. The sections moved down one row to make room for the header. Checked that the 9 boxes still open with the example values and that Reset still clears them. Did not commit, as asked.
 **Files changed:** app.py (modified), prompt-logs/sandybyu.md (modified)
+
+## 2026-12-05 20:02 (local time)
+**Prompt:**
+> Pull the latest changes from GitHub first, and tell me what Luke and Jordan pushed.
+>
+> Then read spec.md and AGENTS.md. I'm Sandy and I own app.py. Connect app.py to my teammates' files:
+> 1. When I click Calculate, read the 9 input boxes.
+> 2. Check the inputs the way spec.md says. If something is wrong, show a clear error message and don't calculate.
+> 3. If the inputs are OK, call the functions in calculations.py.
+> 4. Show the results in the results area using results_view.py.
+> 5. Reset clears all the boxes and the results.
+>
+> Do not change calculations.py or results_view.py. If something in their files doesn't match spec.md or app.py, tell me what it is instead of changing it. Don't commit. When you're done, explain in simple English what you changed and how I can test it.
+
+**Summary of response:** Pulled (already up to date) and summarized Luke's calculations.py/test_calculations.py/spec.md commits and Jordan's results_view.py commits. Connected app.py: Calculate reads the 9 boxes, calls plan_pour, shows an error naming the bad box (and clears results) on InputError, otherwise calls results_view.show_results; Reset also clears results; the results frame now grows to fit. Ran every spec.md validation case through the real app window: all passed except that results_view.py shows cost without a thousands comma ($7755.00 instead of $7,755.00); reported that and other teammate-file notes instead of changing their files. Did not commit.
+**Files changed:** app.py (modified), prompt-logs/sandybyu.md (modified)
