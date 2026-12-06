@@ -112,3 +112,31 @@
 
 **Summary of response:** Pulled (already up to date) and summarized Luke's calculations.py/test_calculations.py/spec.md commits and Jordan's results_view.py commits. Connected app.py: Calculate reads the 9 boxes, calls plan_pour, shows an error naming the bad box (and clears results) on InputError, otherwise calls results_view.show_results; Reset also clears results; the results frame now grows to fit. Ran every spec.md validation case through the real app window: all passed except that results_view.py shows cost without a thousands comma ($7755.00 instead of $7,755.00); reported that and other teammate-file notes instead of changing their files. Did not commit.
 **Files changed:** app.py (modified), prompt-logs/sandybyu.md (modified)
+
+## 2026-12-05 20:29 (local time)
+**Prompt:**
+> Pull the latest changes from GitHub first.
+>
+> Then create README.md at the top of the repository. I'm Sandy and the README is my file. Include:
+> 1. What the app does and who it is for (contractors planning a concrete slab pour).
+> 2. How to use it, with both screenshots from the screenshots folder (input_screen.png and results_screen.png), shown with Markdown image links.
+> 3. How to run it: the Python version, that Tkinter comes with Python, and the command python app.py. Also how to run the tests with python -m unittest.
+> 4. A "Team contributions" section based on the commit history and the prompt logs in prompt-logs/. List specific items for Sandy, Luke and Jordan. Only write what the history really shows.
+> 5. Links to any outside resources we used, and the GitHub repository link.
+>
+> Use short, simple sentences. Don't commit yet. When you're done, show me the Team contributions section so I can check it.
+
+**Summary of response:** Pulled (already up to date), read spec.md, the full commit history and all three prompt logs, and ran the tests (44 passed). Created README.md with the app description, usage with both screenshots, run and test instructions, Team contributions based on the commits and logs, and resource links. Noted that the results screenshot is saved as results_screen.png.png, so the README links to that exact name. Did not commit.
+**Files changed:** README.md (created), prompt-logs/sandybyu.md (modified)
+
+## 2026-12-05 20:34 (local time)
+**Prompt:**
+> I renamed the screenshot files in File Explorer. Please check the real file names in the screenshots folder now and fix things:
+> 1. The results screenshot should be named screenshots/results_screen.png (only one .png). Fix the name if it's still wrong, and make sure the image link in README.md matches the real name.
+> 2. Make sure the input screenshot link in README.md matches its real name too.
+> 3. Remove the extra app_results screenshot from the repository. The README doesn't use it.
+> 4. Create a .gitignore file with __pycache__/ in it, and delete the existing __pycache__ folder.
+> Then check that both images show in README.md. Tell me the final file names in the screenshots folder. Commit README.md, .gitignore, the screenshot changes and my prompt log with the message "Add README with screenshots and team contributions", and push to GitHub.
+
+**Summary of response:** Pulled (already up to date) and confirmed the renames to results_screen.png and app_results.png worked. Updated the README results image link to screenshots/results_screen.png (input link was already correct) and checked that both linked files exist. Removed the extra app_results screenshot, added .gitignore with __pycache__/, removed the tracked __pycache__ files from git and deleted the folder. Reran all 44 tests (passed), then committed and pushed.
+**Files changed:** README.md (created), .gitignore (created), screenshots/results_screen.png (renamed from results_screen.png.png), screenshots/app_results.png.png (deleted), __pycache__/calculations.cpython-315.pyc and __pycache__/results_view.cpython-315.pyc (deleted), prompt-logs/sandybyu.md (modified)
