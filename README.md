@@ -82,6 +82,13 @@ The tests check the calculations against the validation cases in [spec.md](spec.
 - Connected `app.py` to `calculations.py` and `results_view.py`. Calculate now shows results or an error message. Reset clears the boxes and the results.
 - Added the input screen and results screen screenshots.
 - Wrote this README.
+- Project coordination:
+  - Chose the project idea, added Luke's suggestions (placement rate and cost), and got TA approval.
+  - Asked teammates to choose their parts first, then suggested changes so the work would be more balanced between Luke and Jordan.
+  - Invited teammates to the repository and helped them get access.
+  - Ran the agent design review and submitted the design (Part 1) in Learning Suite.
+  - Signed the team up for the presentation and kept the team on schedule in our group chat.
+
 
 ### Luke (lukelavalliere)
 
