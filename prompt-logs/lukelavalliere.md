@@ -714,3 +714,78 @@
 
 **Summary of response:** Pulled the latest changes and reran the complete suite; all 44 tests passed. Confirmed that the engine matches the display contract, while `app.py` still needs its Calculate handler connected to the engine and results view.
 **Files changed:** prompt-logs/lukelavalliere.md (modified)
+
+## 2026-12-07 15:28 (local time)
+**Prompt:**
+> Pull the latest changes from our shared Concrete Pour Planner GitHub repository and read AGENTS.md and spec.md.
+>
+> My teammate identified two small issues that need to be fixed before submission.
+>
+> 1. Improve input validation error messages.
+>
+> When a user enters a percentage symbol or dollar sign in a numerical input, display a specific and helpful error message.
+>
+> Examples:
+>
+> If the user enters "10%" for waste allowance, display:
+> "Please enter the waste percentage as a number without the % symbol (example: 10)."
+>
+> If the user enters "$165" for concrete price, display:
+> "Please enter the concrete price as a number without the $ symbol (example: 165)."
+>
+> Do not automatically remove these symbols. Reject the invalid input and allow the user to correct it.
+>
+> Preserve all existing input validation and calculation functionality.
+>
+> 2. Update spec.md.
+>
+> Around line 148, there is an outdated statement saying that the Calculate button does not work yet.
+>
+> Find this statement and update it to accurately reflect the current working application.
+>
+> Explain that the Calculate button validates the inputs, runs plan_pour(inputs), and displays the calculated results and truck arrival schedule.
+>
+> Do not rewrite unrelated sections of spec.md or change my teammates' work.
+>
+> 3. Test the changes.
+>
+> Verify the following:
+> - Entering "10%" displays the specific percentage error.
+> - Entering "$165" displays the specific dollar sign error.
+> - Entering 10 and 165 without symbols works correctly.
+> - The Calculate button works normally with valid inputs.
+> - All existing validation tests still pass.
+> - No existing functionality has been broken.
+>
+> 4. Documentation and Git.
+>
+> Update my individual prompt log at prompt-logs/lukelavalliere.md according to AGENTS.md, including my exact prompt, a summary of the changes, and the files changed.
+>
+> Do not fabricate test results.
+>
+> Commit the changes using this message:
+>
+> Improve input validation messages and update specification
+>
+> Push the completed changes to our shared GitHub repository.
+>
+> Do not add unrelated features or redesign the application.
+>
+> Do not use Pylance MCP tools or background agents. If terminal confirmations cause problems, give me the exact commands to run manually.
+
+**Summary of response:** Added field-specific `%` and `$` validation errors without stripping the symbols, tested the exact messages, and updated the Calculate-button integration status in the spec. All 44 unittest cases and Tkinter Calculate-button checks for rejected symbols and valid results/schedule passed.
+**Files changed:** calculations.py (modified); test_calculations.py (modified); spec.md (modified); prompt-logs/lukelavalliere.md (modified)
+
+## 2026-12-07 15:30 (local time)
+**Prompt:**
+> looks liky you got stuck pick up where you left off
+
+**Summary of response:** Resumed the final verification and commit/push steps after a tool interruption.
+**Files changed:** prompt-logs/lukelavalliere.md (modified)
+
+## 2026-12-07 15:31 (local time)
+**Prompt:**
+> no confirmations thats whats getting stuck
+
+**Summary of response:** Avoided confirmation-requiring tool paths and continued using non-interactive Git commands.
+**Files changed:** prompt-logs/lukelavalliere.md (modified)

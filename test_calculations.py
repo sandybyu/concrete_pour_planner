@@ -340,6 +340,18 @@ class InputValidationAndWeatherTests(unittest.TestCase):
                     raised.exception.field_name,
                     INPUT_LABELS[key],
                 )
+                if key == "waste_pct":
+                    self.assertEqual(
+                        raised.exception.message,
+                        "Please enter the waste percentage as a number "
+                        "without the % symbol (example: 10).",
+                    )
+                elif key == "price_per_yd3":
+                    self.assertEqual(
+                        raised.exception.message,
+                        "Please enter the concrete price as a number "
+                        "without the $ symbol (example: 165).",
+                    )
 
     def test_spec_range_endpoints_and_negative_temperature_are_valid(self):
         endpoint_values = (

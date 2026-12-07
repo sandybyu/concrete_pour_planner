@@ -145,7 +145,7 @@ Each `schedule` entry is a dictionary with `truck_number` (whole-number sequence
 
 `InputError` is a `ValueError` subclass. It exposes `field_name` and `message`; converting the exception to text yields a user-readable message including the invalid input label.
 
-**Current integration status:** `results_view.py` consumes the result keys and schedule fields above, but `app.py`'s `calculate()` is still a placeholder. It does not yet build the agreed-key input dictionary, call `plan_pour`, catch `InputError`, create the results view, or call `show_results`. Coordinate those interface changes with Sandy/Jordan before editing their files; calculation-engine tests do not establish that the desktop UI is connected.
+**Current integration status:** The Calculate button validates the inputs, runs `plan_pour(inputs)`, and displays the calculated results and truck arrival schedule through `results_view.py`.
 
 ## Outputs
 

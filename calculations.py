@@ -227,6 +227,17 @@ def parse_number(
     if text is None or not str(text).strip():
         raise InputError(field_name, "A value is required.")
 
+    if field_name == INPUT_LABELS["waste_pct"] and "%" in str(text):
+        raise InputError(
+            field_name,
+            "Please enter the waste percentage as a number without the % symbol (example: 10).",
+        )
+    if field_name == INPUT_LABELS["price_per_yd3"] and "$" in str(text):
+        raise InputError(
+            field_name,
+            "Please enter the concrete price as a number without the $ symbol (example: 165).",
+        )
+
     try:
         value = _as_decimal(text)
     except ValueError as error:
