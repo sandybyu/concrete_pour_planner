@@ -35,13 +35,17 @@ def _decimal(value):
         return None
 
 
-def _format_decimal(value, places):
+def _format_decimal(value, places, grouping=False):
     number = _decimal(value)
     if number is None:
         return "—"
     quantum = Decimal("1").scaleb(-places)
     try:
-        return format(number.quantize(quantum, rounding=ROUND_HALF_UP), f".{places}f")
+        grouping_option = "," if grouping else ""
+        return format(
+            number.quantize(quantum, rounding=ROUND_HALF_UP),
+            f"{grouping_option}.{places}f",
+        )
     except InvalidOperation:
         return "—"
 
@@ -236,7 +240,7 @@ def show_results(results):
         "arrival_interval": f"{_format_whole(arrival_interval)} minutes",
         "pour_duration": f"{_format_whole(pour_duration)} minutes",
         "completion_time": str(completion) if completion is not None else "—",
-        "cost": f"${_format_decimal(cost, 2)}",
+        "cost": f"${_format_decimal(cost, 2, grouping=True)}",
     }
 
     for key, (label, unit) in _value_labels.items():

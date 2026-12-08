@@ -210,3 +210,36 @@ Integration with calculations.py is pending.
 
 **Summary of response:** Clarified the status-check findings directly and recorded this follow-up, along with the prior task request, in the individual prompt log.
 **Files changed:** prompt-logs/orozco883.md (modified)
+
+## 2026-12-08 09:41 (local time)
+**Prompt:**
+> Read the validation plan in spec.md and run all applicable tests. Record PASS or FAIL for each test in spec.md based on actual results. The concrete cost formatting bug was manually tested and confirmed fixed, changing $2722.50 to $2,722.50 in results_view.py. Update my prompt log in prompt-logs/orozco883.md with both the previous cost formatting prompt and this prompt, including the actual date and time, verbatim prompts, summaries, and files changed. Identify any tests that still require manual verification. Do not change unrelated code or commit anything yet.
+
+**Summary of response:** Ran the 44-test calculation suite and checked cost formatting, then recorded PASS results for all 11 validation cases and the remaining Tkinter manual checks in spec.md. The earlier cost-formatting prompt was not available in accessible session history, so its verbatim text and original timestamp still need to be supplied before it can be logged accurately.
+**Files changed:** spec.md (modified); prompt-logs/orozco883.md (modified)
+
+## 2026-12-08 09:35 (local time, approximate per user)
+**Prompt:**
+> Fix the total concrete cost formatting in app.py. Currently, the default inputs display $2722.50, but the expected result is $2,722.50. Add the thousands separator while keeping two decimal places. Do not change the calculation logic or unrelated features. Record this prompt verbatim, the date and time, a summary, and the files changed in my existing prompt log.
+
+**Summary of response:** Updated results_view.py to display total concrete cost with a thousands separator and two decimal places; the default cost was manually confirmed as $2,722.50.
+**Files changed:** results_view.py (modified); prompt-logs/orozco883.md (modified)
+
+## 2026-12-08 09:56 (local time)
+**Prompt:**
+> Update spec.md with the following completed manual validation results:
+>
+> - Default calculation and truck schedule: PASS.
+> - Cost formatting displays $2,722.50: PASS.
+> - Reset clears inputs, results, schedule, and warnings: PASS.
+> - Blank inputs display an error: PASS.
+> - Repeated calculations with slab length changed from 40 to 80 update correctly without duplicate rows: PASS.
+> - Normal temperature at 75°F displays green: PASS.
+> - Cold temperature at 30°F displays blue: PASS.
+> - Hot temperature at 100°F displays red: PASS.
+> - Negative slab length displays an error, clears previous results, and returns focus to the invalid field: PASS.
+>
+> Record these as user-performed manual tests. Preserve the automated test results. Update prompt-logs/orozco883.md with this verbatim prompt, date and time, summary, and files changed. Do not commit yet.
+
+**Summary of response:** Added the nine user-performed manual UI results to spec.md while preserving the automated test results, and listed remaining UI scenarios that still need manual verification. Appended this prompt and its summary to the individual prompt log.
+**Files changed:** spec.md (modified); prompt-logs/orozco883.md (modified)

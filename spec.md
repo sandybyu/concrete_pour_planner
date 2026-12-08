@@ -538,6 +538,42 @@ These validation cases were run through the real `plan_pour(inputs)` function an
 | Final-truck completion | Standard pour inputs | Final truck completion equals overall completion at 8:34 AM | Final truck and overall completion both 8:34 AM | PASS |
 | Current application defaults | 40 ft × 30 ft; 4 in; 10% waste; 10 yd³ truck; 30 yd³/hr; 7:00 AM; 75°F; $165/yd³ | Area 1,200 ft²; raw 14.814815 yd³; with waste 16.296296 yd³; order 16.5 yd³; 2 loads (10 and 6.5 yd³); 20 min interval; arrivals 7:00 and 7:20 AM; duration 33 min; completion 7:33 AM; cost $2,722.50; normal weather | All expected values matched; weather status `normal` and message begins “No temperature warning.” | PASS |
 
+### Validation Rerun (2026-12-08)
+
+Ran `python -m unittest test_calculations`: all 44 tests passed. The test results below map that run to the 11 validation cases above. The cost display formatter was also checked with `$2,722.50` and `$50.03`; Jordan reports manually confirming the corrected `$2,722.50` display in the app.
+
+| Test | Actual result | Status |
+| --- | --- | --- |
+| 1: Standard Concrete Pour | Standard inputs and calculated outputs passed in the calculation suite. | PASS |
+| 2: Small Pour | The 5 yd³ order and one partial truck passed. | PASS |
+| 3: Weather Warnings | Cold, normal, hot, and threshold temperatures passed. | PASS |
+| 4: Invalid Inputs | Invalid and non-finite values were rejected with field-specific errors. | PASS |
+| 5: Calculation Consistency | Doubling slab length doubled the unrounded volume. | PASS |
+| 6: Full Truckload Order and Overnight Schedule | Exact full loads and the overnight arrival/completion times passed. | PASS |
+| 7: Waste and 0.5 yd³ Order Rounding | Waste cases and exact 0.5 yd³ boundaries passed. | PASS |
+| 8: Truck Capacity and Partial Load | The partial truck stayed within capacity. | PASS |
+| 9: Fractional Schedule Times | Fractional durations and displayed clock times passed. | PASS |
+| 10: Cost and Result Rounding | Half-up cost rounding passed; the view formatter produced `$2,722.50` and `$50.03`. | PASS |
+| 11: Start Time Formats | Valid formats were accepted and invalid formats rejected. | PASS |
+
+### Manual UI Validation (2026-12-08)
+
+The following results were manually performed by the user. They are separate from the automated calculation test results above.
+
+| Manual test | Actual result | Status |
+| --- | --- | --- |
+| Default calculation and truck schedule | Default results and truck schedule displayed correctly. | PASS |
+| Cost formatting | Total cost displayed as `$2,722.50`. | PASS |
+| Reset behavior | Reset cleared inputs, results, schedule, and warnings. | PASS |
+| Blank inputs | Blank inputs displayed an error. | PASS |
+| Repeated calculation update | Changing slab length from 40 ft to 80 ft updated results correctly without duplicate schedule rows. | PASS |
+| Normal weather color | 75°F displayed green. | PASS |
+| Cold weather color | 30°F displayed blue. | PASS |
+| Hot weather color | 100°F displayed red. | PASS |
+| Negative slab length | Negative length displayed an error, cleared previous results, and focused the invalid field. | PASS |
+
+Manual verification remains for UI scenarios not listed above: the small-pour display, overnight and fractional-time schedules, waste/order rounding boundaries, the 6 yd³ truck-capacity case, additional weather threshold temperatures, valid start-time variants, and invalid-input variants beyond blank and negative length. Their calculation logic is covered by the automated suite; the Tkinter interactions and displays are not.
+
 ## Team workflow
 
 | Person | Responsible for |
